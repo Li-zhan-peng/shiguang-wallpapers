@@ -1,24 +1,25 @@
 {
-  "name": "shiguang-wallpapers",
+  "name": "shiguang-wallpaper",
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "description": "拾光壁纸 - AI 原创桌面壁纸共创平台前端演示项目",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
-    "vue": "^3.5.13",
-    "vue-router": "^4.5.0",
-    "pinia": "^3.0.1",
-    "element-plus": "^2.9.7",
     "@element-plus/icons-vue": "^2.3.1",
     "axios": "^1.8.4",
-    "echarts": "^5.6.0"
+    "echarts": "^5.6.0",
+    "element-plus": "^2.9.6",
+    "pinia": "^3.0.1",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
   },
   "devDependencies": {
-    "vite": "^6.2.2",
-    "@vitejs/plugin-vue": "^5.2.3"
+    "@vitejs/plugin-vue": "^5.2.3",
+    "vite": "^6.2.0"
   }
 }

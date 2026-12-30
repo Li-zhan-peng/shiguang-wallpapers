@@ -1,2 +1,0 @@
-<script setup>import EmptyState from '../../components/EmptyState.vue'</script>
-<template><div class="page-wrap"><EmptyState title="页面不存在" description="这幅画面已经离开了展厅。"><router-link to="/" class="button button-gold">返回首页</router-link></EmptyState></div></template>

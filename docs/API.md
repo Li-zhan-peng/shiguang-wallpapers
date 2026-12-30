@@ -1,88 +1,150 @@
-# 拾光壁纸前后端接口约定
+# 拾光壁纸 API 接口契约文档
 
-默认前缀 /api，由 VITE_API_BASE_URL 配置。请求和响应使用 JSON，上传接口使用 multipart/form-data。所有响应统一为：
+本文档列出前端 `src/api/` 期望的后端接口规范，供 Spring Boot + MyBatis + MySQL 后端对接使用。
+
+## 通用约定
+
+- **Base URL**：默认 `/api`（由 `.env` 中 `VITE_API_BASE_URL` 配置）
+- **鉴权方式**：请求头 `Authorization: Bearer <token>`
+- **统一响应体**：
 
 ```json
-{ "code": 200, "message": "成功", "data": {} }
+{
+  "code": 200,
+  "message": "success",
+  "data": {}
+}
 ```
 
-非 200 的 code 会显示 message 并抛出错误。登录后请求头为 `Authorization: Bearer <token>`。服务端必须校验身份、角色、作品归属和状态，前端守卫仅用于界面体验。
+- `code === 200` 视为成功，前端 `src/api/request.js` 直接返回 `data` 字段；非 `200` 自动弹出 `message` 错误提示并 reject Promise。
+- 分页响应约定：`{ items: [], total: 0, page: 1, pageSize: 12 }`。
 
-## 认证
+---
 
-| 方法 | 路径 | 请求 | data |
-| --- | --- | --- | --- |
-| POST | /auth/login | username、password | { token, user } |
-| POST | /auth/register | username、nickname、email、password | user |
-| GET | /auth/me | Bearer token | user |
+## 一、认证与个人资料（`src/api/auth.js`）
 
-user 包含 id、username、nickname、email、role（admin 或 user）、status（active 或 disabled）、bio、color、createdAt。响应不得返回密码。
+| 方法 | 路径 | 说明 | 请求体 / 参数 | 响应 `data` |
+| :--- | :--- | :--- | :--- | :--- |
+| POST | `/auth/login` | 登录 | `{ username, password }` | `{ token, user }` |
+| POST | `/auth/register` | 注册（默认普通用户） | `{ username, nickname, email, password }` | `{ token, user }` |
+| GET | `/auth/me` | 获取当前登录用户信息 | — | `User` |
+| PUT | `/user/profile` | 更新个人资料 | `{ nickname, email, bio, avatarColor, avatarText }` | `User` |
+| PUT | `/user/password` | 修改密码 | `{ oldPassword, newPassword }` | `{ updated: true }` |
 
-## 壁纸
+---
 
-| 方法 | 路径 | 请求 | data |
-| --- | --- | --- | --- |
-| GET | /wallpapers | 可选 q、category、color、tags、resolution、sort、mode | { items: Wallpaper[], categories: Category[], tags: Tag[] } |
-| GET | /wallpapers/:id | 无 | Wallpaper |
-| POST | /wallpapers | file、metadata | Wallpaper |
-| PUT | /wallpapers/:id | 可选 file、metadata | Wallpaper |
-| DELETE | /wallpapers/:id | 无 | true |
-| POST | /wallpapers/:id/favorite | 无 | true |
-| DELETE | /wallpapers/:id/favorite | 无 | true |
-| POST | /wallpapers/:id/download | 无 | { url, format } |
-| POST | /wallpapers/:id/report | reason、description | true |
+## 二、公共壁纸与元数据（`src/api/wallpaper.js`）
 
-GET 列表仅返回 approved。当前前端使用完整数组进行本地分页和推荐，接口应返回全部可见匹配记录。category 为分类 ID，color 为蓝色、紫色、金色、绿色或红色，tags 为逗号分隔标签名，resolution 为宽度 1920、2560 或 3840，sort 为 latest、downloads 或 favorites，mode 为 normal 或 ai。
+| 方法 | 路径 | 说明 | 请求参数 / Body | 响应 `data` |
+| :--- | :--- | :--- | :--- | :--- |
+| GET | `/categories` | 分类列表（含壁纸计数） | — | `Category[]` |
+| GET | `/tags` | 标签列表（含使用次数） | — | `Tag[]` |
+| GET | `/wallpapers` | 已通过壁纸列表（筛选/排序/分页） | `q, categoryId, color, tags, resolution, sort(latest/downloads/favorites), aiMode, page, pageSize` | `{ items, total, page, pageSize, aiParsed? }` |
+| GET | `/wallpapers/recommendations` | AI 相似推荐 | `limit`（默认 4） | `{ items, personalized }` |
+| GET | `/wallpapers/:id` | 壁纸详情与相似推荐 | — | `{ wallpaper, similar: [] }` |
+| POST | `/wallpapers` | 上传壁纸（状态置 `pending`，仅普通用户） | `{ title, description, categoryId, tags[], cover, original, width, height, fileSize, fileFormat, colors[], aiSuggestion? }` | `Wallpaper` |
+| PUT | `/wallpapers/:id` | 修改壁纸/被驳回后重新提交 | 同上（支持 `resubmit: true`） | `Wallpaper` |
+| DELETE | `/wallpapers/:id` | 删除壁纸 | — | `{ deleted: true }` |
+| POST | `/wallpapers/:id/favorite` | 收藏壁纸 | — | `{ isFavorited: true, favoriteCount }` |
+| DELETE | `/wallpapers/:id/favorite` | 取消收藏 | — | `{ isFavorited: false, favoriteCount }` |
+| POST | `/wallpapers/:id/download` | 记录一次下载并返回原图信息 | — | `{ downloadCount, wallpaper }` |
+| POST | `/wallpapers/:id/report` | 提交举报 | `{ reason, detail }` | `Report` |
 
-上传的 file 为图片文件，metadata 为 application/json 的 Blob，包含 title、description、categoryId、tags、declared、width、height、colors、aiSuggestion。仅允许不超过 20MB 的横屏 JPEG、PNG、WebP。服务端应重新验证文件内容、尺寸及授权声明。创建或重新提交后状态为 pending。
+### `Wallpaper` 核心字段
 
-Wallpaper 字段包括 id、title、description、cover、original、width、height、resolution、colors（十六进制色值数组）、categoryId、categoryName、tags（名称数组）、authorId、authorName、fileSize（MB）、fileFormat、status、rejectReason、offlineReason、auditRemark、auditTime、auditorName、downloadCount、favoriteCount、createdAt、aiSuggestion。时间使用 ISO 8601。下载返回可供浏览器访问的原图 URL，跨域下载需要服务端设置合适的响应头。
+```json
+{
+  "id": 101,
+  "title": "星河雪岭 · 静谧月夜",
+  "description": "深蓝夜空下银河斜掠雪峰...",
+  "cover": "https://.../cover.webp",
+  "original": "https://.../original.png",
+  "width": 3840,
+  "height": 2160,
+  "resolution": "3840×2160",
+  "colors": ["#0B1A33", "#2563EB", "#F6C76A"],
+  "categoryId": 1,
+  "categoryName": "自然风光",
+  "tags": ["星空", "蓝色", "4K", "夜景", "治愈"],
+  "authorId": 2,
+  "authorName": "星野造物",
+  "authorAvatar": "#58E0C2",
+  "fileSize": 6420480,
+  "fileFormat": "PNG",
+  "status": "approved",
+  "rejectReason": "",
+  "auditRemark": "构图通透，画质锐利。",
+  "auditTime": "2026-12-08T08:10:00.000Z",
+  "auditorName": "拾光策展人",
+  "downloadCount": 1286,
+  "favoriteCount": 412,
+  "isFavorited": false,
+  "createdAt": "2026-12-07T02:20:00.000Z",
+  "aiSuggestion": {
+    "title": "星河雪岭 · 静谧月夜",
+    "tags": ["星空", "蓝色", "夜景", "4K"],
+    "riskLevel": "low",
+    "summary": "高对比深蓝雪山夜景，无文字水印，无版权风险特征。"
+  }
+}
+```
 
-## 个人中心
+---
 
-| 方法 | 路径 | 请求 | data |
-| --- | --- | --- | --- |
-| PUT | /user/profile | nickname、email、bio、color | user |
-| PUT | /user/password | oldPassword、newPassword、confirm | true |
-| GET | /user/works | 无 | Wallpaper[] |
-| GET | /user/favorites | 无 | { userId, wallpaperId, createdAt, wallpaper? }[] |
-| GET | /user/downloads | 无 | { id, userId, wallpaperId, createdAt, wallpaper? }[] |
+## 三、个人中心（`src/api/user.js`）
 
-个人记录按登录身份过滤。收藏和下载记录建议附带 wallpaper 对象，以便前端显示未包含在公开列表中的作品信息。
+| 方法 | 路径 | 说明 | 请求参数 | 响应 `data` |
+| :--- | :--- | :--- | :--- | :--- |
+| GET | `/user/works` | 我的作品 | `status(all/pending/approved/rejected/offline)` | `{ items, counts }` |
+| GET | `/user/favorites` | 我的收藏 | — | `{ items, total }` |
+| GET | `/user/downloads` | 我的下载历史 | `page, pageSize` | `{ items: [{ recordId, downloadedAt, wallpaper }], total, page, pageSize }` |
 
-## AI
+---
 
-| 方法 | 路径 | 请求 | data |
-| --- | --- | --- | --- |
-| POST | /ai/search | { query } | { color, category, minResolution, keywords } |
-| POST | /ai/tag-wallpaper | multipart 的 file（可选）、metadata | { title, categoryId, tags, colors, description, risk } |
+## 四、AI 智能接口（`src/api/ai.js`）
 
-识别 metadata 包含 name、width、height、colors，以及编辑时的 wallpaperId。搜索解析的 keywords 为字符串数组，未识别的字符串字段为空字符串，minResolution 无限制时为 0。搜索结果通过 GET /wallpapers 的 mode=ai 和 q 参数返回。AI 模型由后端调用，建议结果由用户确认，审核由管理员执行。
+> 所有 AI 大模型调用均由**后端代理**，前端不持有任何 API Key。
 
-## 管理后台
+| 方法 | 路径 | 说明 | 请求体 | 响应 `data` |
+| :--- | :--- | :--- | :--- | :--- |
+| POST | `/ai/tag-wallpaper` | 图片智能识别与推荐标注 | `{ fileName, width, height, imageBase64? }` | `{ title, categoryId, categoryName, tags[], colors[], description, riskLevel, summary }` |
+| POST | `/ai/search` | 自然语言语义搜索 | `{ query }` | `{ items, total, page, pageSize, aiParsed: { raw, keywords[], colors[], categories[], minResolution } }` |
 
-以下接口均要求管理员权限。
+---
 
-| 方法 | 路径 | 请求 | data |
-| --- | --- | --- | --- |
-| GET | /admin/dashboard | 无 | 统计数据对象 |
-| GET | /admin/reviews | 无 | 待审核 Wallpaper[] |
-| GET | /admin/audits | 无 | Audit[] |
-| PUT | /admin/wallpapers/:id/audit | status、reason | Wallpaper |
-| GET | /admin/wallpapers | 无 | Wallpaper[] |
-| PUT | /admin/wallpapers/:id | status、reason | Wallpaper |
-| DELETE | /admin/wallpapers/:id | 无 | true |
-| GET / POST | /admin/categories | 新增时 name | Category[] / Category |
-| PUT / DELETE | /admin/categories/:id | 更新时 name | Category / true |
-| GET / POST | /admin/tags | 新增时 name | Tag[] / Tag |
-| PUT / DELETE | /admin/tags/:id | 更新时 name | Tag / true |
-| GET / POST | /admin/users | 新增时 username、nickname、email、password | User[] / User |
-| PUT / DELETE | /admin/users/:id | nickname、email、status 或 resetPassword | User / true |
-| GET | /admin/reports | 无 | Report[] |
-| PUT | /admin/reports/:id | status、remark、offline | Report |
+## 五、管理后台（`src/api/admin.js` & `src/api/report.js`）
 
-Category 和 Tag 均包含 id、name。Audit 包含 id、wallpaperId、status、reason、adminName、createdAt。Report 包含 id、wallpaperId、userId、reason、description、status、remark、createdAt。
+所有 `/admin/**` 接口需校验当前用户为管理员角色（`role === 'admin'`）。
 
-审核 status 为 approved 或 rejected，驳回时 reason 必填。下架和恢复使用 offline、approved。举报状态为 pending、processed、ignored，offline 为 true 时联动下架。分类和标签删除前检查引用。管理员账号禁止禁用、删除或降级，有关联记录的用户禁止直接删除。
+### 看板与审核
 
-当前看板从管理列表计算统计和图表，dashboard 可返回汇总对象。管理端需要返回完整列表以支持当前版本的筛选和分页。后续数据量增大时可将分页、聚合和推荐迁移至服务端，并同步调整 src/stores 和页面的数据读取方式。
+| 方法 | 路径 | 说明 | 请求参数 / Body | 响应 `data` |
+| :--- | :--- | :--- | :--- | :--- |
+| GET | `/admin/dashboard` | 看板统计、趋势、分类分布、Top 下载、待审核、热门标签 | — | `{ stats, trend, categoryDistribution, topDownloaded, pendingList, tagStats }` |
+| GET | `/admin/reviews` | 审核列表与历史审核日志 | `status(pending/approved/rejected/all)` | `{ items, counts, logs }` |
+| PUT | `/admin/wallpapers/:id/audit` | 单条审核/下架/重新上架 | `{ status, reason?, remark? }` | `Wallpaper` |
+| PUT | `/admin/wallpapers/batch-approve` | 批量审核通过 | `{ ids: number[] }` | `{ count }` |
+| GET | `/admin/wallpapers` | 壁纸管理分页列表 | `q, status, categoryId, page, pageSize` | `{ items, total, page, pageSize }` |
+
+### 分类与标签
+
+| 方法 | 路径 | 说明 | 请求体 |
+| :--- | :--- | :--- | :--- |
+| POST | `/admin/categories` | 新增分类 | `{ name, color, description }` |
+| PUT | `/admin/categories/:id` | 编辑分类 | `{ name, color, description }` |
+| DELETE | `/admin/categories/:id` | 删除分类（有壁纸时应返回 400） | — |
+| POST | `/admin/tags` | 新增标签 | `{ name }` |
+| PUT | `/admin/tags/:id` | 重命名标签 | `{ name }` |
+| DELETE | `/admin/tags/:id` | 删除标签 | — |
+
+### 用户与举报
+
+| 方法 | 路径 | 说明 | 请求参数 / Body |
+| :--- | :--- | :--- | :--- |
+| GET | `/admin/users` | 用户分页列表 | `q, role, status, page, pageSize` |
+| POST | `/admin/users` | 新增用户 | `{ username, nickname, email, password, role, status }` |
+| PUT | `/admin/users/:id` | 编辑用户/启停（保护 `admin`） | `{ nickname, email, role, status, bio }` |
+| PUT | `/admin/users/:id/password` | 重置密码 | `{ newPassword }` |
+| DELETE | `/admin/users/:id` | 删除用户（保护 `admin` 及有作品用户） | — |
+| GET | `/admin/reports` | 举报列表 | `status(all/pending/resolved/ignored)` |
+| PUT | `/admin/reports/:id` | 处理举报（忽略或联动下架壁纸） | `{ action(offline/ignore), remark }` |

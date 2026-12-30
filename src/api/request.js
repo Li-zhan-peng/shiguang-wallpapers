@@ -1,15 +1,56 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
-export const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
-const client=axios.create({baseURL:import.meta.env.VITE_API_BASE_URL || '/api',timeout:30000})
-client.interceptors.request.use(config=>{const token=localStorage.getItem('shiguang-token');if(token) config.headers.Authorization='Bearer '+token;return config})
-client.interceptors.response.use(response=>{
- const body=response.data
- if(body?.code===200) return body.data
- const message=body?.message || '请求失败'
- ElMessage.error(message);return Promise.reject(new Error(message))
-},error=>{ElMessage.error(error.response?.data?.message || error.message || '网络请求失败');return Promise.reject(error)})
-export async function request(method,url,data,params){
- if(useMock){const {dispatch}=await import('../mock');await new Promise(r=>setTimeout(r,300));return dispatch(method,url,data,params)}
- return client({method,url,data,params})
-}
+import { getJSON, removeKey } from '@/utils/storage'
+
+export const USE_MOCK = String(import.meta.env.VITE_USE_MOCK ?? 'true').toLowerCase() !== 'false'
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+const TOKEN_KEY = 'shiguang_auth_token'
+
+const http = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+})
+
+http.interceptors.request.use(
+  (config) => {
+    const token = getJSON(TOKEN_KEY)
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => Promise.reject(error)
+)
+
+http.interceptors.response.use(
+  (response) => {
+    const payload = response.data
+    if (payload && typeof payload === 'object' && 'code' in payload) {
+      if (payload.code === 200) {
+        return payload.data
+      }
+      const msg = payload.message || '请求处理失败'
+      if (payload.code === 401) {
+        removeKey(TOKEN_KEY)
+      }
+      ElMessage.error(msg)
+      const err = new Error(msg)
+      err.code = payload.code
+      return Promise.reject(err)
+    }
+    return payload
+  },
+  (error) => {
+    const msg =
+      error?.response?.data?.message ||
+      error?.message ||
+      '网络异常，请稍后重试'
+    ElMessage.error(msg)
+    return Promise.reject(error)
+  }
+)
+
+export default http
