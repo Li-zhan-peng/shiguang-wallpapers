@@ -1,54 +1,17 @@
-import http, { USE_MOCK } from './request'
-import { mockApi } from '@/mock'
-
-export function fetchCategoriesApi() {
-  if (USE_MOCK) return mockApi.getCategories()
-  return http.get('/categories')
+import { request,useMock } from './request'
+function payload(data){
+ if(useMock)return data
+ const form=new FormData()
+ const {file,...fields}=data
+ if(file)form.append('file',file)
+ form.append('metadata',new Blob([JSON.stringify(fields)],{type:'application/json'}))
+ return form
 }
-
-export function fetchTagsApi() {
-  if (USE_MOCK) return mockApi.getTags()
-  return http.get('/tags')
-}
-
-export function fetchWallpapersApi(params) {
-  if (USE_MOCK) return mockApi.getWallpapers(params)
-  return http.get('/wallpapers', { params })
-}
-
-export function fetchRecommendationsApi(limit = 4) {
-  if (USE_MOCK) return mockApi.getRecommendations(limit)
-  return http.get('/wallpapers/recommendations', { params: { limit } })
-}
-
-export function fetchWallpaperDetailApi(id) {
-  if (USE_MOCK) return mockApi.getWallpaperDetail(id)
-  return http.get(`/wallpapers/${id}`)
-}
-
-export function createWallpaperApi(payload) {
-  if (USE_MOCK) return mockApi.createWallpaper(payload)
-  return http.post('/wallpapers', payload)
-}
-
-export function updateWallpaperApi(id, payload) {
-  if (USE_MOCK) return mockApi.updateWallpaper(id, payload)
-  return http.put(`/wallpapers/${id}`, payload)
-}
-
-export function deleteWallpaperApi(id) {
-  if (USE_MOCK) return mockApi.deleteWallpaper(id)
-  return http.delete(`/wallpapers/${id}`)
-}
-
-export function favoriteWallpaperApi(id, shouldFavorite) {
-  if (USE_MOCK) return mockApi.toggleFavorite(id, shouldFavorite)
-  return shouldFavorite
-    ? http.post(`/wallpapers/${id}/favorite`)
-    : http.delete(`/wallpapers/${id}/favorite`)
-}
-
-export function downloadWallpaperApi(id) {
-  if (USE_MOCK) return mockApi.recordDownload(id)
-  return http.post(`/wallpapers/${id}/download`)
-}
+export const listWallpapers = params=>request('get','/wallpapers',null,params)
+export const getWallpaper = id=>request('get','/wallpapers/'+id)
+export const createWallpaper = data=>request('post','/wallpapers',payload(data))
+export const updateWallpaper = (id,data)=>request('put','/wallpapers/'+id,payload(data))
+export const deleteWallpaper = id=>request('delete','/wallpapers/'+id)
+export const favorite = id=>request('post','/wallpapers/'+id+'/favorite')
+export const unfavorite = id=>request('delete','/wallpapers/'+id+'/favorite')
+export const download = id=>request('post','/wallpapers/'+id+'/download')

@@ -1,12 +1,10 @@
-import http, { USE_MOCK } from './request'
-import { mockApi } from '@/mock'
-
-export function aiTagWallpaperApi(payload) {
-  if (USE_MOCK) return mockApi.aiTagWallpaper(payload)
-  return http.post('/ai/tag-wallpaper', payload)
+import { request,useMock } from './request'
+export const tagWallpaper = data=>{
+ if(useMock)return request('post','/ai/tag-wallpaper',data)
+ const form=new FormData()
+ if(data.file)form.append('file',data.file)
+ const {file,...metadata}=data
+ form.append('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}))
+ return request('post','/ai/tag-wallpaper',form)
 }
-
-export function aiSearchWallpapersApi(query) {
-  if (USE_MOCK) return mockApi.aiSearch(query)
-  return http.post('/ai/search', { query })
-}
+export const search = data=>request('post','/ai/search',data)

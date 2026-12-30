@@ -1,116 +1,151 @@
-# 拾光壁纸（Shiguang Wallpaper）
+# lumiwall · 桌面艺术画廊
 
-**AI 原创桌面壁纸共创平台** — 深色沉浸式“桌面画廊 / 数字艺术馆”风格 PC Web 前端项目。
+全栈壁纸分享与投稿审核平台：**Vue 3 前端 + Spring Boot 2.7.14 后端 + MySQL 8**。  
+仓库名沿用 `shiguang-wallpapers`，界面与项目品牌已统一为 **lumiwall**。
 
-本仓库仅包含 **Vue 3 前端工程**（JavaScript），默认启用本地 Mock 数据引擎并通过 `localStorage` 持久化全部交互修改，开箱即可完整演示。后端（Spring Boot + MyBatis + MySQL）接口已在 `src/api/` 中集中封装，并在 [docs/API.md](./docs/API.md) 中列出完整契约。
+![lumiwall 首页](screenshots/brand_home.png)
 
----
+## 功能
 
-## 一、快速启动
+- **画廊前台**：首页精选推荐、分类探索、热门壁纸、热门下载榜；壁纸广场支持关键词、分类、主色、标签、分辨率、排序和 AI 模式筛选；详情页支持大图预览、收藏、下载、举报与相似推荐。
+- **账号体系**：注册、登录（BCrypt + JWT）、个人资料、修改密码、禁用账号拦截、`401/403` 统一处理。
+- **创作者中心**：上传横屏壁纸（JPEG / PNG / WebP，≤20MB）、AI 识别建议（本地启发式规则）、我的作品、被驳回作品修改重提、我的收藏、我的下载。
+- **管理后台**：数据看板与图表、审核中心（通过 / 驳回 / 审核记录）、壁纸上下架与删除、分类与标签维护、用户管理、举报处理。
+- **互动数据**：收藏、下载计数与日志、举报记录、审核日志；数据库共 10 张表，含外键约束。
+- **演示数据**：23 张壁纸（19 已通过 + 2 待审核 + 1 已驳回 + 1 已下架）、5 个账号、8 个分类、30 个标签，由脚本一键重建。
 
-要求：Node.js 18+（已验证兼容 Node 24）
+> AI 搜索与识图是本地启发式规则（颜色、标签、分辨率、文件名等），不会调用外部大模型。
 
-```bash
-npm install
-npm run dev
-```
-
-默认访问地址：`http://localhost:5173`
-
-构建生产包：
-
-```bash
-npm run build
-npm run preview
-```
-
----
-
-## 二、演示账号（登录页支持一键填充）
-
-| 角色 | 用户名 | 密码 | 说明 |
-| :--- | :--- | :--- | :--- |
-| 管理员 | `admin` | `123456` | 可进入 `/admin` 管理后台，受保护不可禁用/降级/删除 |
-| 普通用户 / 创作者 | `creator` | `123456` | 预置多张壁纸（含待审核、已通过、已驳回、已下架）、收藏与下载记录 |
-| 禁用账号演示 | `shenmo` | `123456` | 用于演示禁用账号无法登录的拦截提示 |
-
-> **权限说明**：按业务规则，只有普通用户（`role === 'user'`）角色可以上传壁纸；游客仅可浏览已审核通过的壁纸；未登录访问 `/user/**` 会自动跳转登录页并携带 `redirect`；非管理员访问 `/admin/**` 会跳转至 `/403` 无权限页。
-
----
-
-## 三、技术栈与目录结构
-
-- **Vue 3** + **Vite 6** + **JavaScript**
-- **Vue Router 4** + **Pinia 3**
-- **Element Plus** + **@element-plus/icons-vue**
-- **Axios** + **ECharts 5**
-- 纯 CSS 变量深色画廊体系（主背景 `#0B1020`，暖金 `#F6C76A`，青绿 `#58E0C2`），无外链字体/CDN 依赖
+## 目录
 
 ```text
-src/
-├── assets/          # 品牌 Logo 等静态资源
-├── components/      # 公共组件（WallpaperCard、WallpaperForm、SafeImage、EmptyState 等）
-├── layouts/         # 用户端顶部导航、个人中心侧边栏、管理后台可折叠侧边栏
-├── views/
-│   ├── user/        # 首页、广场、详情、登录、注册、个人中心 5 页
-│   ├── admin/       # 数据看板、审核中心、壁纸管理、分类标签、用户管理、举报处理
-│   └── ForbiddenView.vue
-├── router/          # 路由与角色守卫
-├── stores/          # Pinia 状态模块（user、wallpaper、interaction、admin）
-├── api/             # 集中封装的接口层（request/auth/wallpaper/user/admin/ai/report）
-├── mock/            # 24 张本地原创 SVG 矢量壁纸、种子数据与持久化 Mock API 引擎
-├── styles/          # CSS 变量、Element Plus 暗色画廊覆盖、全局工具类
-└── utils/           # localStorage、格式化、图片元数据读取与下载工具
+.
+├─ src/                         前端源码（Vue 3 + Vite，仓库根目录即前端工程）
+├─ scripts/                     前端工具脚本与生产静态服务器 serve-dist.mjs
+├─ docs/API.md                  前后端接口约定
+├─ backend/                     Spring Boot 后端源码、演示脚本与 sql/
+│  ├─ scripts/seed-demo.mjs     演示数据脚本（幂等）
+│  ├─ scripts/import-local-we.mjs  可选：导入本机 Wallpaper Engine 预览图
+│  └─ src/main/...              Controller / Service / Mapper / Entity 等
+├─ database/lumiwall_schema.sql 建库建表脚本（lumiwall 库与 10 张空表）
+└─ screenshots/brand_home.png   新版首页截图
 ```
 
----
+## 环境要求
 
-## 四、已实现页面清单
+- JDK 17
+- Maven 3.9+（或使用 backend 下的 `mvnw.cmd`）
+- MySQL 8（已启动）
+- Node.js 18+（推荐 20/22，已用 Node 24 验证）
 
-### 用户端公共页面
-- `/` 首页 · 壁纸发现（Hero 大搜索框、分类快捷入口、热门壁纸、Top 6 下载榜、AI 个性化推荐）
-- `/wallpapers` 壁纸广场（普通/AI 自然语言双模式搜索、AI 意图解析标签、分类/主色/标签/分辨率/排序筛选、与路由 query 同步、分页）
-- `/wallpapers/:id` 壁纸详情（大图点击放大预览、色板点击复制、下载原图记录历史、收藏同步、举报弹窗、相似推荐）
-- `/login` 与 `/register`（分栏暗色画廊登录注册页、表单校验、演示账号快捷填充）
+## 从源码启动
 
-### 个人中心（需登录）
-- `/user/profile` 个人资料（头像色与标识字定制、编辑资料、修改密码）
-- `/user/upload` 创作者上传（拖拽上传、格式/20MB 校验、横屏/竖屏自动检测、AI 智能识别与一键填充）
-- `/user/works` 我的作品（状态 Tab 与数量、驳回原因展示、编辑后重新提交、删除）
-- `/user/favorites` 我的收藏（卡片网格、收藏时间、取消收藏）
-- `/user/downloads` 我的下载（时间倒序表格、分页、再次下载）
+下面命令以 Windows PowerShell 为例，假设当前目录是仓库根目录。
 
-### 管理后台（需管理员）
-- `/admin/dashboard` 数据看板（6 项统计 KPI、3 个自适应 ECharts 图表、待审核快捷列表、热门标签云）
-- `/admin/reviews` 审核中心（状态筛选、批量通过、Drawer 详情、AI 风险提示、快捷驳回原因、审核日志）
-- `/admin/wallpapers` 壁纸管理（筛选、分页、下架/重新上架/删除）
-- `/admin/categories` 分类与标签管理（分类增删改与关联拦截保护、标签增删改与使用计数）
-- `/admin/users` 用户管理（筛选、分页、新增/编辑、启停、重置密码、admin 保护）
-- `/admin/reports` 举报处理（筛选、忽略/下架涉事壁纸联动状态、备注记录）
+### 1. 导入数据库
 
----
+用 Navicat 运行 `database/lumiwall_schema.sql`，或命令行导入：
 
-## 五、Mock 范围与重置演示数据
-
-- 内置 **24 张完全不同的 16:9 本地矢量艺术壁纸**（16 `approved`、4 `pending`、2 `rejected`、2 `offline`），无任何外部图床破图风险。
-- 内置 **8 个分类**、**17 个标签**、**4 个用户**、预置收藏/下载/审核日志/举报记录。
-- 所有写操作保存在浏览器 `localStorage`（键名 `shiguang_wallpaper_mock_db_v1`），刷新页面数据不丢失。
-- **重置演示数据入口**：
-  - 前台页面底部右侧「重置演示数据」按钮
-  - 登录后右上角头像下拉菜单「重置演示数据」
-  - 管理后台顶部右侧「重置数据」按钮
-
----
-
-## 六、切换真实后端（Spring Boot + MyBatis + MySQL）
-
-1. 打开根目录 `.env`，将 `VITE_USE_MOCK` 改为 `false`：
-
-```env
-VITE_USE_MOCK=false
-VITE_API_BASE_URL=/api
+```powershell
+# mysql.exe 不在 PATH 时改成实际路径
+& "C:\Program Files\mysql-8.0.31-winx64\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 -e "source database/lumiwall_schema.sql"
 ```
 
-2. 按需修改 `vite.config.js` 中 `server.proxy['/api'].target` 为后端实际地址（默认 `http://localhost:8080`）。
-3. 后端接口请遵循统一响应结构 `{ "code": 200, "message": "ok", "data": ... }`，详见 [docs/API.md](./docs/API.md)。
-4. 前端所有请求拦截、Token 注入与错误提示均集中在 `src/api/request.js`，如需调整字段名或鉴权头，仅修改这一处即可。
+脚本会创建数据库 `lumiwall` 与 10 张空表（`app_user`、`category`、`tag`、`wallpaper`、`wallpaper_tag`、`favorite`、`download_log`、`share_log`、`report`、`audit_log`）。
+
+### 2. 构建并启动后端
+
+```powershell
+cd backend
+mvn -DskipTests package
+java -jar target\lumiwall-backend-0.0.1-SNAPSHOT.jar
+```
+
+看到 `Started LumiwallBackendApplication` 即成功，后端地址 `http://127.0.0.1:8080/api`。  
+默认连接 `localhost:3306/lumiwall`，用户名 / 密码 `root / root`，上传文件保存在启动目录的 `uploads/`。
+
+需要改连接信息时，在**运行后端和 seed 脚本的同一个终端**里先设置环境变量：
+
+```powershell
+$env:LUMIWALL_DB_USERNAME = "root"
+$env:LUMIWALL_DB_PASSWORD = "你的MySQL密码"
+# 端口或库名不同时再设置：
+# $env:LUMIWALL_DB_URL = "jdbc:mysql://localhost:3306/lumiwall?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+# $env:LUMIWALL_PORT = "8081"
+```
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `LUMIWALL_PORT` | `8080` | 后端端口 |
+| `LUMIWALL_DB_URL` | `jdbc:mysql://localhost:3306/lumiwall?...` | JDBC 连接串 |
+| `LUMIWALL_DB_USERNAME` | `root` | MySQL 用户名 |
+| `LUMIWALL_DB_PASSWORD` | `root` | MySQL 密码 |
+| `LUMIWALL_UPLOAD_DIR` | `./uploads` | 上传图片保存目录 |
+| `LUMIWALL_JWT_SECRET` | 本地练习密钥 | 正式部署请修改 |
+
+### 3. 注入演示数据
+
+保持后端运行，新开终端：
+
+```powershell
+cd backend
+node scripts\seed-demo.mjs
+```
+
+看到 `DEMO DATA READY` 即成功。脚本会创建 5 个账号、8 个分类、30 个标签、23 张壁纸及收藏 / 下载 / 举报 / 审核记录；可重复运行，重跑只会重建演示作品，不影响自己另外上传的内容。
+
+`seed-demo.mjs` 还可读取 `LUMIWALL_API`、`LUMIWALL_DB_NAME`、`LUMIWALL_DB_USERNAME`、`LUMIWALL_DB_PASSWORD`、`LUMIWALL_MYSQL`（`mysql.exe` 路径）等环境变量。
+
+### 4. 启动前端
+
+**开发模式**（需要先 `npm install`）：
+
+```powershell
+cd ..            # 回到仓库根目录
+npm install
+npm run dev      # http://127.0.0.1:5173 ，/api 代理到 8080
+```
+
+**构建后免依赖启动**（推荐直接看效果时使用）：
+
+```powershell
+npm install
+npm run build
+node scripts\serve-dist.mjs   # http://127.0.0.1:4173 ，/api 代理到 8080
+```
+
+`serve-dist.mjs` 是零依赖静态服务器，支持 SPA 路由回退；可用 `node scripts\serve-dist.mjs 4174` 换端口，或用环境变量 `LUMIWALL_BACKEND` 指向其他后端地址。
+
+## 演示账号
+
+密码均为 `123456`，登录页可一键填充 `creator` / `admin`。
+
+| 账号 | 昵称 | 角色 / 用途 |
+| --- | --- | --- |
+| `admin` | 平台管理员 | 进入管理后台：看板、审核、壁纸、分类标签、用户、举报 |
+| `creator` | lumiwall 创作者 | 投稿、管理作品、查看审核反馈 |
+| `starlight` | 星野画廊 | 普通用户：收藏、下载、举报 |
+| `nightowl` | 夜航星 | 普通用户 |
+| `mintgreen` | 青柠汽水 | 普通用户 |
+
+## 可选：导入本机 Wallpaper Engine 预览图
+
+后端运行且演示数据注入后：
+
+```powershell
+cd backend
+node scripts\import-local-we.mjs --dry-run --limit 6   # 先看会导入什么
+node scripts\import-local-we.mjs --limit 6             # 实际上传（幂等去重）
+```
+
+脚本自动查找本机 Steam 工坊目录 `steamapps\workshop\content\431960`，只读取每张壁纸的 `preview.jpg/png/gif` 预览图，裁成 16:9 并缩放到 1920×1080 上传到本机画廊（默认分类“动漫”，标签“本地导入、WE工坊”），不读取 / 不复制壁纸本体，也不修改原文件；找不到 Wallpaper Engine 会自动跳过。可用 `--dir "D:\Steam\steamapps\workshop\content\431960"` 手动指定目录。
+
+> 演示图片来自 Wallpaper Engine 创意工坊预览图裁剪/放大，仅用于本地课程练习演示；版权归原作者所有，请勿分发、商用或作为原创作品发布。
+
+## 接口与更多文档
+
+- 前端接口约定：[docs/API.md](docs/API.md)
+- 后端目录、功能与脚本说明：[backend/README.md](backend/README.md)
+- 学习 / 练习任务清单：[backend/LEARNING_TASKS.md](backend/LEARNING_TASKS.md)
+
+统一响应格式为 `{ code, message, data }`；除登录 / 注册 / 公开列表等接口外，请求需要 `Authorization: Bearer <token>`。

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lumiwall.backend.mapper.UserMapper">
+
+    <sql id="userColumns">
+        id, username, password, nickname, email, role, status, bio, color, avatar, created_at
+    </sql>
+
+    <select id="findByUsername" resultType="com.lumiwall.backend.entity.User">
+        select <include refid="userColumns"/>
+        from app_user
+        where username = #{username}
+        limit 1
+    </select>
+
+    <select id="findById" resultType="com.lumiwall.backend.entity.User">
+        select <include refid="userColumns"/>
+        from app_user
+        where id = #{id}
+    </select>
+
+    <select id="findByEmail" resultType="com.lumiwall.backend.entity.User">
+        select <include refid="userColumns"/>
+        from app_user
+        where email = #{email}
+        limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into app_user (username, password, nickname, email, role, status, bio, color, avatar, created_at)
+        values (#{username}, #{password}, #{nickname}, #{email}, #{role}, #{status}, #{bio}, #{color}, #{avatar}, #{createdAt})
+    </insert>
+
+    <update id="updateProfile">
+        update app_user
+        set nickname = #{nickname},
+            email = #{email},
+            bio = #{bio},
+            color = #{color}
+        where id = #{id}
+    </update>
+
+</mapper>

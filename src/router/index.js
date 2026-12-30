@@ -1,172 +1,41 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useUserStore } from '@/stores/user'
-
-const UserLayout = () => import('@/layouts/UserLayout.vue')
-const UserCenterLayout = () => import('@/layouts/UserCenterLayout.vue')
-const AdminLayout = () => import('@/layouts/AdminLayout.vue')
-
-const routes = [
-  {
-    path: '/',
-    component: UserLayout,
-    children: [
-      {
-        path: '',
-        name: 'Home',
-        component: () => import('@/views/user/HomeView.vue'),
-        meta: { title: '发现壁纸' }
-      },
-      {
-        path: 'wallpapers',
-        name: 'Wallpapers',
-        component: () => import('@/views/user/WallpapersView.vue'),
-        meta: { title: '壁纸广场' }
-      },
-      {
-        path: 'wallpapers/:id',
-        name: 'WallpaperDetail',
-        component: () => import('@/views/user/WallpaperDetailView.vue'),
-        meta: { title: '壁纸详情' }
-      },
-      {
-        path: 'user',
-        component: UserCenterLayout,
-        meta: { requiresAuth: true },
-        redirect: '/user/profile',
-        children: [
-          {
-            path: 'profile',
-            name: 'UserProfile',
-            component: () => import('@/views/user/ProfileView.vue'),
-            meta: { title: '个人资料', requiresAuth: true }
-          },
-          {
-            path: 'upload',
-            name: 'UserUpload',
-            component: () => import('@/views/user/UploadView.vue'),
-            meta: { title: '上传壁纸', requiresAuth: true }
-          },
-          {
-            path: 'works',
-            name: 'UserWorks',
-            component: () => import('@/views/user/MyWorksView.vue'),
-            meta: { title: '我的作品', requiresAuth: true }
-          },
-          {
-            path: 'favorites',
-            name: 'UserFavorites',
-            component: () => import('@/views/user/MyFavoritesView.vue'),
-            meta: { title: '我的收藏', requiresAuth: true }
-          },
-          {
-            path: 'downloads',
-            name: 'UserDownloads',
-            component: () => import('@/views/user/MyDownloadsView.vue'),
-            meta: { title: '我的下载', requiresAuth: true }
-          }
-        ]
-      }
-    ]
-  },
-  {
-    path: '/login',
-    name: 'Login',
-    component: () => import('@/views/user/LoginView.vue'),
-    meta: { title: '登录' }
-  },
-  {
-    path: '/register',
-    name: 'Register',
-    component: () => import('@/views/user/RegisterView.vue'),
-    meta: { title: '注册账号' }
-  },
-  {
-    path: '/admin',
-    component: AdminLayout,
-    meta: { requiresAuth: true, requiresAdmin: true },
-    redirect: '/admin/dashboard',
-    children: [
-      {
-        path: 'dashboard',
-        name: 'AdminDashboard',
-        component: () => import('@/views/admin/DashboardView.vue'),
-        meta: { title: '数据看板', requiresAuth: true, requiresAdmin: true }
-      },
-      {
-        path: 'reviews',
-        name: 'AdminReviews',
-        component: () => import('@/views/admin/ReviewsView.vue'),
-        meta: { title: '审核中心', requiresAuth: true, requiresAdmin: true }
-      },
-      {
-        path: 'wallpapers',
-        name: 'AdminWallpapers',
-        component: () => import('@/views/admin/WallpapersManageView.vue'),
-        meta: { title: '壁纸管理', requiresAuth: true, requiresAdmin: true }
-      },
-      {
-        path: 'categories',
-        name: 'AdminCategories',
-        component: () => import('@/views/admin/CategoriesView.vue'),
-        meta: { title: '分类与标签管理', requiresAuth: true, requiresAdmin: true }
-      },
-      {
-        path: 'users',
-        name: 'AdminUsers',
-        component: () => import('@/views/admin/UsersView.vue'),
-        meta: { title: '用户管理', requiresAuth: true, requiresAdmin: true }
-      },
-      {
-        path: 'reports',
-        name: 'AdminReports',
-        component: () => import('@/views/admin/ReportsView.vue'),
-        meta: { title: '举报处理', requiresAuth: true, requiresAdmin: true }
-      }
-    ]
-  },
-  {
-    path: '/403',
-    name: 'Forbidden',
-    component: () => import('@/views/ForbiddenView.vue'),
-    meta: { title: '无权限访问' }
-  },
-  {
-    path: '/:pathMatch(.*)*',
-    redirect: '/'
-  }
+import { useStudioStore } from '../stores/studio'
+import PublicLayout from '../layouts/PublicLayout.vue'
+import UserLayout from '../layouts/UserLayout.vue'
+import AdminLayout from '../layouts/AdminLayout.vue'
+const routes=[
+ {path:'/',component:PublicLayout,children:[
+  {path:'',component:()=>import('../views/user/Home.vue'),meta:{title:'发现壁纸'}},
+  {path:'wallpapers',component:()=>import('../views/user/Explore.vue'),meta:{title:'壁纸广场'}},
+  {path:'wallpapers/:id',component:()=>import('../views/user/Detail.vue'),meta:{title:'壁纸详情'}},
+  {path:'login',component:()=>import('../views/user/Auth.vue'),meta:{title:'登录'}},
+  {path:'register',component:()=>import('../views/user/Auth.vue'),meta:{title:'注册'}}
+ ]},
+ {path:'/user',component:UserLayout,meta:{auth:true},children:[
+  {path:'',redirect:'/user/profile'},
+  ...[
+   ['profile','个人资料',()=>import('../views/user/Profile.vue')],
+   ['upload','创作者中心',()=>import('../views/user/Upload.vue')],
+   ['works','我的作品',()=>import('../views/user/Works.vue')],
+   ['favorites','我的收藏',()=>import('../views/user/Favorites.vue')],
+   ['downloads','我的下载',()=>import('../views/user/Downloads.vue')]
+  ].map(([path,title,component])=>({path,component,meta:{title}})),
+  {path:'edit/:id',component:()=>import('../views/user/Upload.vue'),meta:{title:'修改投稿'}}
+ ]},
+ {path:'/admin',component:AdminLayout,meta:{admin:true},children:[
+  {path:'',redirect:'/admin/dashboard'},
+  {path:'dashboard',component:()=>import('../views/admin/Dashboard.vue'),meta:{title:'数据看板'}},
+  {path:'reviews',component:()=>import('../views/admin/Reviews.vue'),meta:{title:'审核中心'}},
+  ...[['wallpapers','壁纸管理'],['categories','分类与标签'],['users','用户管理'],['reports','举报处理']].map(([path,title])=>({path,component:()=>import('../views/admin/Manage.vue'),meta:{title,resource:path}}))
+ ]},
+ {path:'/:pathMatch(.*)*',component:PublicLayout,children:[{path:'',component:()=>import('../views/user/NotFound.vue'),meta:{title:'页面不存在'}}]}
 ]
-
-const router = createRouter({
-  history: createWebHistory(),
-  routes,
-  scrollBehavior(to, from, savedPosition) {
-    if (savedPosition) return savedPosition
-    return { top: 0 }
-  }
+const router=createRouter({history:createWebHistory(),routes,scrollBehavior(to,from,saved){return saved||{top:0}}})
+router.beforeEach(to=>{
+ const s=useStudioStore()
+ if((to.meta.auth||to.meta.admin)&&!s.currentUser)return {path:'/login',query:{redirect:to.fullPath}}
+ if(to.meta.admin&&!s.isAdmin)return {path:'/',query:{notice:'permission'}}
+ if(to.path==='/user/upload'&&s.isAdmin)return '/admin/dashboard'
 })
-
-router.beforeEach(async (to) => {
-  const userStore = useUserStore()
-  if (!userStore.initialized) {
-    await userStore.init()
-  }
-
-  document.title = to.meta.title
-    ? `${to.meta.title} · 拾光壁纸`
-    : '拾光壁纸 · AI 原创桌面壁纸共创平台'
-
-  if (to.meta.requiresAuth && !userStore.isLoggedIn) {
-    return {
-      path: '/login',
-      query: { redirect: to.fullPath }
-    }
-  }
-
-  if (to.meta.requiresAdmin && !userStore.isAdmin) {
-    return { path: '/403' }
-  }
-
-  return true
-})
-
+router.afterEach(to=>{document.title=to.meta.title?(to.meta.title+' · lumiwall'):'lumiwall · 桌面艺术画廊'})
 export default router
