@@ -1,0 +1,2 @@
+<script setup>defineProps({filled:Boolean})</script>
+<template><svg viewBox="0 0 24 24" width="1em" height="1em" :fill="filled?'currentColor':'none'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 8.6c0 4.5-5.2 8.3-8.8 11-3.6-2.7-8.8-6.5-8.8-11a4.8 4.8 0 0 1 8.8-2.7 4.8 4.8 0 0 1 8.8 2.7Z"/></svg></template>
