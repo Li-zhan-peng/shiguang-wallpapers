@@ -149,3 +149,7 @@ node scripts\import-local-we.mjs --limit 6             # 实际上传（幂等�
 - 学习 / 练习任务清单：[backend/LEARNING_TASKS.md](backend/LEARNING_TASKS.md)
 
 统一响应格式为 `{ code, message, data }`；除登录 / 注册 / 公开列表等接口外，请求需要 `Authorization: Bearer <token>`。
+
+## 作者
+
+- **lomorin** — 前端 UI 重构、后端接口联调与全栈整合
