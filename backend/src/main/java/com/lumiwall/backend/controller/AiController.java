@@ -4,27 +4,26 @@ import com.lumiwall.backend.common.LoginRequired;
 import com.lumiwall.backend.common.MultipartJson;
 import com.lumiwall.backend.common.Result;
 import com.lumiwall.backend.common.UserContext;
-import com.lumiwall.backend.service.StudioService;
+import com.lumiwall.backend.service.AiService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 
-import java.util.Collections;
 import java.util.Map;
 
-/** 本地启发式 AI 接口（不调用外部大模型，也不消耗 API Key）。 */
+/** AI 接口：配置 LUMIWALL_AI_API_KEY 后代理真实 OpenAI 兼容大模型，否则自动降级本地启发式规则。 */
 @RestController
 @RequestMapping("/ai")
 @RequiredArgsConstructor
 public class AiController {
 
-    private final StudioService studioService;
+    private final AiService aiService;
 
     @PostMapping("/search")
     public Result<Map<String, Object>> search(@RequestBody(required = false) Map<String, Object> body) {
         Object query = body == null ? null : body.get("query");
-        return Result.ok(studioService.aiSearch(query == null ? "" : query.toString()));
+        return Result.ok(aiService.aiSearch(query == null ? "" : query.toString()));
     }
 
     @PostMapping("/tag-wallpaper")
@@ -32,6 +31,6 @@ public class AiController {
     public Result<Map<String, Object>> tagWallpaper(MultipartHttpServletRequest request) {
         MultipartFile file = request.getFile("file");
         String metadata = MultipartJson.metadata(request);
-        return Result.ok(studioService.aiTagWallpaper(UserContext.userId(), file, metadata));
+        return Result.ok(aiService.aiTagWallpaper(UserContext.userId(), file, metadata));
     }
 }

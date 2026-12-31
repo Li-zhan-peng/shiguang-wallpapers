@@ -1,0 +1,60 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: lumiwall-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LUMIWALL_DB_PASSWORD:-lumiwall123456}
+      MYSQL_DATABASE: lumiwall
+      TZ: Asia/Shanghai
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "3307:3306"
+    volumes:
+      - lumiwall_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${LUMIWALL_DB_PASSWORD:-lumiwall123456}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lumiwall-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      LUMIWALL_PORT: 8080
+      LUMIWALL_DB_URL: jdbc:mysql://mysql:3306/lumiwall?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+      LUMIWALL_DB_USERNAME: root
+      LUMIWALL_DB_PASSWORD: ${LUMIWALL_DB_PASSWORD:-lumiwall123456}
+      LUMIWALL_JWT_SECRET: ${LUMIWALL_JWT_SECRET:-change-this-production-jwt-secret-key-min-32-chars}
+      LUMIWALL_CORS_ORIGINS: http://localhost:4173,http://127.0.0.1:4173,http://localhost
+      LUMIWALL_UPLOAD_DIR: /app/uploads
+      LUMIWALL_AI_API_KEY: ${LUMIWALL_AI_API_KEY:-}
+      LUMIWALL_AI_BASE_URL: ${LUMIWALL_AI_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      LUMIWALL_AI_MODEL: ${LUMIWALL_AI_MODEL:-qwen-plus}
+      LUMIWALL_AI_VISION_MODEL: ${LUMIWALL_AI_VISION_MODEL:-qwen-vl-plus}
+    ports:
+      - "8080:8080"
+    volumes:
+      - lumiwall_uploads:/app/uploads
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: lumiwall-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4173:80"
+
+volumes:
+  lumiwall_mysql_data:
+  lumiwall_uploads:

@@ -182,6 +182,22 @@ CREATE TABLE `wallpaper` (
   CONSTRAINT `fk_wp_category` FOREIGN KEY (`category_id`) REFERENCES `category` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=82 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='壁纸主表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `wallpaper_comment`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `wallpaper_comment` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '评论ID',
+  `wallpaper_id` bigint NOT NULL COMMENT '壁纸ID',
+  `user_id` bigint NOT NULL COMMENT '评论用户ID',
+  `content` varchar(500) NOT NULL COMMENT '评论内容',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '评论时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_comment_wallpaper_time` (`wallpaper_id`,`created_at`),
+  KEY `idx_comment_user` (`user_id`),
+  CONSTRAINT `fk_comment_user` FOREIGN KEY (`user_id`) REFERENCES `app_user` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_comment_wallpaper` FOREIGN KEY (`wallpaper_id`) REFERENCES `wallpaper` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='壁纸评论';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `wallpaper_tag`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;

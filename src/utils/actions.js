@@ -12,5 +12,7 @@ export async function requireLogin(){
 }
 export const confirmAction=(text,title='确认操作')=>ElMessageBox.confirm(text,title,{confirmButtonText:'确认',cancelButtonText:'取消',type:'warning'})
 export function saveDownload(ref,title,format){
- const a=document.createElement('a');a.href=ref;a.download=title+'.'+(format||'svg').toLowerCase();document.body.appendChild(a);a.click();a.remove()
+ const raw=(format||'jpg').toLowerCase()
+ const ext=raw==='jpeg'?'jpg':raw
+ const a=document.createElement('a');a.href=ref;a.download=title+'.'+ext;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()
 }

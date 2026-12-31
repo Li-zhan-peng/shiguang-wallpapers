@@ -1,6 +1,8 @@
 package com.lumiwall.backend.mapper;
 
 import com.lumiwall.backend.entity.AuditLog;
+import com.lumiwall.backend.entity.Comment;
+import com.lumiwall.backend.entity.Notification;
 import com.lumiwall.backend.entity.Report;
 import com.lumiwall.backend.entity.User;
 import com.lumiwall.backend.entity.Wallpaper;
@@ -15,11 +17,32 @@ import org.apache.ibatis.annotations.Update;
 import java.util.List;
 import java.util.Map;
 
-/** 壁纸、收藏、下载、举报、审核等业务 SQL（MyBatis 注解版）。 */
+/** 壁纸、收藏、下载、举报、审核、评论、通知业务 SQL（含 XML 批量查询与服务端分页）。 */
 @Mapper
 public interface PlatformMapper {
 
-    // ---------- 壁纸 ----------
+    // ---------- 壁纸（动态 SQL 分页与批量加载在 PlatformMapper.xml） ----------
+    List<Wallpaper> queryApprovedWallpapers(@Param("categoryId") Long categoryId,
+                                            @Param("resolution") Integer resolution,
+                                            @Param("minResolution") Integer minResolution,
+                                            @Param("keyword") String keyword,
+                                            @Param("tags") List<String> tags,
+                                            @Param("tagCount") int tagCount,
+                                            @Param("sort") String sort,
+                                            @Param("offset") Integer offset,
+                                            @Param("limit") Integer limit);
+
+    long countApprovedWallpapers(@Param("categoryId") Long categoryId,
+                                 @Param("resolution") Integer resolution,
+                                 @Param("minResolution") Integer minResolution,
+                                 @Param("keyword") String keyword,
+                                 @Param("tags") List<String> tags,
+                                 @Param("tagCount") int tagCount);
+
+    List<Wallpaper> findWallpapersByIds(@Param("ids") List<Long> ids);
+
+    List<Map<String, Object>> findTagsByWallpaperIds(@Param("ids") List<Long> ids);
+
     @Select("select * from wallpaper order by created_at desc, id desc")
     List<Wallpaper> listAllWallpapers();
 
@@ -125,7 +148,71 @@ public interface PlatformMapper {
     @Delete("delete from audit_log where wallpaper_id = #{wallpaperId}")
     int deleteAuditsByWallpaper(@Param("wallpaperId") Long wallpaperId);
 
-    // ---------- 分享记录（目前无前台分享接口，删除作品时清理） ----------
+    // ---------- 评论（支持分页、楼中楼、后台管理） ----------
+    @Select("select c.id as id, c.wallpaper_id as wallpaperId, c.user_id as userId, c.parent_id as parentId, " +
+            "c.reply_to_user_id as replyToUserId, c.content as content, c.created_at as createdAt, " +
+            "u.nickname as nickname, u.username as username, u.color as color, u.avatar as avatar, u.role as role, " +
+            "ru.nickname as replyToNickname " +
+            "from wallpaper_comment c " +
+            "join app_user u on u.id = c.user_id " +
+            "left join app_user ru on ru.id = c.reply_to_user_id " +
+            "where c.wallpaper_id = #{wallpaperId} and c.parent_id is null " +
+            "order by c.created_at desc, c.id desc limit #{limit} offset #{offset}")
+    List<Map<String, Object>> listTopCommentsPaged(@Param("wallpaperId") Long wallpaperId,
+                                                   @Param("offset") int offset,
+                                                   @Param("limit") int limit);
+
+    @Select("select count(*) from wallpaper_comment where wallpaper_id = #{wallpaperId} and parent_id is null")
+    long countTopComments(@Param("wallpaperId") Long wallpaperId);
+
+    @Select("select count(*) from wallpaper_comment where wallpaper_id = #{wallpaperId}")
+    long countAllComments(@Param("wallpaperId") Long wallpaperId);
+
+    List<Map<String, Object>> listRepliesByParentIds(@Param("parentIds") List<Long> parentIds);
+
+    @Select("select c.id as id, c.wallpaper_id as wallpaperId, w.title as wallpaperTitle, w.cover as wallpaperCover, " +
+            "c.user_id as userId, c.parent_id as parentId, c.content as content, c.created_at as createdAt, " +
+            "u.nickname as nickname, u.username as username, u.color as color, u.role as role " +
+            "from wallpaper_comment c " +
+            "join app_user u on u.id = c.user_id " +
+            "join wallpaper w on w.id = c.wallpaper_id " +
+            "order by c.created_at desc, c.id desc")
+    List<Map<String, Object>> listAllCommentsAdmin();
+
+    @Select("select * from wallpaper_comment where id = #{id}")
+    Comment findComment(@Param("id") Long id);
+
+    @Insert("insert into wallpaper_comment (wallpaper_id, user_id, parent_id, reply_to_user_id, content) " +
+            "values (#{wallpaperId}, #{userId}, #{parentId}, #{replyToUserId}, #{content})")
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insertComment(Comment comment);
+
+    @Delete("delete from wallpaper_comment where id = #{id} or parent_id = #{id}")
+    int deleteCommentWithReplies(@Param("id") Long id);
+
+    @Delete("delete from wallpaper_comment where wallpaper_id = #{wallpaperId}")
+    int deleteCommentsByWallpaper(@Param("wallpaperId") Long wallpaperId);
+
+    // ---------- 站内通知 ----------
+    @Insert("insert into notification (user_id, actor_id, wallpaper_id, comment_id, type, message, is_read) " +
+            "values (#{userId}, #{actorId}, #{wallpaperId}, #{commentId}, #{type}, #{message}, false)")
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insertNotification(Notification notification);
+
+    @Select("select n.id as id, n.user_id as userId, n.actor_id as actorId, n.wallpaper_id as wallpaperId, " +
+            "n.comment_id as commentId, n.type as type, n.message as message, n.is_read as isRead, n.created_at as createdAt, " +
+            "u.nickname as actorName, u.color as actorColor " +
+            "from notification n left join app_user u on u.id = n.actor_id " +
+            "where n.user_id = #{userId} order by n.created_at desc, n.id desc limit 30")
+    List<Map<String, Object>> listNotifications(@Param("userId") Long userId);
+
+    @Select("select count(*) from notification where user_id = #{userId} and is_read = 0")
+    long countUnreadNotifications(@Param("userId") Long userId);
+
+    @Update("update notification set is_read = 1 where user_id = #{userId} and is_read = 0")
+    int markAllNotificationsRead(@Param("userId") Long userId);
+
+    // ---------- 分享记录 ----------
     @Delete("delete from share_log where wallpaper_id = #{wallpaperId}")
     int deleteSharesByWallpaper(@Param("wallpaperId") Long wallpaperId);
 

@@ -45,6 +45,23 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Flyway 数据库版本迁移 -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
+        <!-- 缩略图生成（保留原图字节，仅额外生成封面缩略图） -->
+        <dependency>
+            <groupId>net.coobird</groupId>
+            <artifactId>thumbnailator</artifactId>
+            <version>0.4.20</version>
+        </dependency>
+
         <!-- 只用 BCrypt 密码加密，不引入整套 Spring Security 过滤链 -->
         <dependency>
             <groupId>org.springframework.security</groupId>

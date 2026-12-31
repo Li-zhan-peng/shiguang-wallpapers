@@ -1,7 +1,7 @@
 <script setup>
 import { ref,computed } from 'vue'
 import { useRoute,useRouter } from 'vue-router'
-import { Menu,ArrowRight,Back,House,DataAnalysis,DocumentChecked,Picture,Collection,User,Flag,Upload,Star,Download,Setting,SwitchButton,Fold,Expand,Refresh } from '@element-plus/icons-vue'
+import { Menu,ArrowRight,Back,House,DataAnalysis,DocumentChecked,Picture,Collection,User,Flag,Upload,Star,Download,Setting,SwitchButton,Fold,Expand,Refresh,ChatDotRound } from '@element-plus/icons-vue'
 import { useStudioStore } from '../stores/studio'
 import { useMock } from '../api/request'
 import { attempt,confirmAction } from '../utils/actions'
@@ -10,7 +10,7 @@ import Avatar from './Avatar.vue'
 const props=defineProps({admin:Boolean})
 const s=useStudioStore(),route=useRoute(),router=useRouter(),collapsed=ref(false)
 const links=computed(()=>props.admin?[
- ['/admin/dashboard','数据看板',DataAnalysis],['/admin/reviews','审核中心',DocumentChecked],['/admin/wallpapers','壁纸管理',Picture],['/admin/categories','分类与标签',Collection],['/admin/users','用户管理',User],['/admin/reports','举报处理',Flag]
+ ['/admin/dashboard','数据看板',DataAnalysis],['/admin/reviews','审核中心',DocumentChecked],['/admin/wallpapers','壁纸管理',Picture],['/admin/categories','分类与标签',Collection],['/admin/users','用户管理',User],['/admin/comments','评论管理',ChatDotRound],['/admin/reports','举报处理',Flag]
 ]:[['/user/profile','个人资料',User],...(!s.isAdmin?[['/user/upload','创作者中心',Upload],['/user/works','我的作品',Picture]]:[]),['/user/favorites','我的收藏',Star],['/user/downloads','我的下载',Download]])
 async function reset(){await attempt(async()=>{await confirmAction('清除本机所有演示修改并恢复初始数据？');await s.reset();router.push('/')},'演示数据已重置')}
 function logout(){s.signOut();router.push('/')}

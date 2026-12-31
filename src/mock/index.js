@@ -45,6 +45,38 @@ export async function dispatch(method,path,data={},params={}){
  if(path==='/wallpapers'&&method==='post'){
   creator();return await saveWall(data,user,db)
  }
+ const cm=path.match(/^\/wallpapers\/(\d+)\/comments(?:\/(\d+)(?:\/(report))?)?$/)
+ if(cm){
+  const w=findWall(cm[1])
+  if(!Array.isArray(db.comments))db.comments=[]
+  if(!Array.isArray(db.notifications))db.notifications=[]
+  if(!cm[2]&&method==='get'){
+   const all=db.comments.filter(c=>c.wallpaperId===w.id).map(c=>{const u=db.users.find(x=>x.id===c.userId);const ru=c.replyToUserId?db.users.find(x=>x.id===c.replyToUserId):null;return {...c,nickname:u?.nickname||'用户',username:u?.username||'',color:u?.color||'#258b83',role:u?.role||'user',replyToNickname:ru?.nickname||null}})
+   const tops=all.filter(c=>!c.parentId).map(t=>({...t,replies:all.filter(r=>r.parentId===t.id).reverse()}))
+   const p=Math.max(1,Number(params.page)||1),ps=Math.max(1,Number(params.pageSize)||10)
+   return {items:tops.slice((p-1)*ps,p*ps),total:tops.length,totalAll:all.length,page:p,pageSize:ps}
+  }
+  if(!cm[2]&&method==='post'){
+   signed();if(w.status!=='approved')fail('当前作品暂不支持评论')
+   const content=String(data.content||'').trim();if(!content)fail('请输入评论内容');if(content.length>300)fail('评论不能超过 300 字')
+   if(['赌博','刷单兼职','色情','傻逼'].some(bad=>content.includes(bad)))fail('评论包含不当词汇，请文明发言后重试')
+   let parentId=null,replyToUserId=null,replyToNickname=null
+   if(data.parentId){const p=db.comments.find(x=>x.id===Number(data.parentId));if(p){parentId=p.parentId||p.id;replyToUserId=p.userId;replyToNickname=db.users.find(x=>x.id===p.userId)?.nickname||null}}
+   const row={id:uid(db.comments),wallpaperId:w.id,userId:user.id,parentId,replyToUserId,replyToNickname,content,createdAt:now(),nickname:user.nickname,username:user.username,color:user.color,role:user.role,replies:[]}
+   db.comments.unshift(row)
+   if(w.authorId!==user.id)db.notifications.unshift({id:uid(db.notifications),userId:w.authorId,wallpaperId:w.id,message:`${user.nickname} 评论了你的作品《${w.title}》：${content.slice(0,30)}`,isRead:false,createdAt:now()})
+   return row
+  }
+  if(cm[2]&&cm[3]==='report'&&method==='post'){
+   signed();const c=db.comments.find(x=>x.id===Number(cm[2]));if(!c)fail('评论不存在')
+   db.reports.unshift({id:uid(db.reports),wallpaperId:w.id,userId:user.id,reason:data.reason||'评论违规',description:`[评论#${c.id}] ${c.content}`,status:'pending',remark:'',createdAt:now()});return true
+  }
+  if(cm[2]&&!cm[3]&&method==='delete'){
+   signed();const c=db.comments.find(x=>x.id===Number(cm[2])&&x.wallpaperId===w.id);if(!c)fail('评论不存在')
+   if(c.userId!==user.id&&user.role!=='admin')fail('仅评论作者或管理员可删除')
+   db.comments=db.comments.filter(x=>x.id!==c.id&&x.parentId!==c.id);return true
+  }
+ }
  const wm=path.match(/^\/wallpapers\/(\d+)(?:\/(favorite|download|report))?$/)
  if(wm){
   const w=findWall(wm[1]),action=wm[2]
@@ -75,6 +107,8 @@ export async function dispatch(method,path,data={},params={}){
   if(path==='/user/works')return db.wallpapers.filter(w=>w.authorId===user.id)
   if(path==='/user/favorites')return db.favorites.filter(f=>f.userId===user.id)
   if(path==='/user/downloads')return db.downloads.filter(f=>f.userId===user.id)
+  if(path==='/user/notifications'&&method==='get'){const list=(db.notifications||[]).filter(n=>n.userId===user.id);return {items:list,unreadCount:list.filter(n=>!n.isRead).length}}
+  if(path==='/user/notifications/read'&&method==='put'){(db.notifications||[]).filter(n=>n.userId===user.id).forEach(n=>n.isRead=true);return true}
  }
  if(path.startsWith('/admin/')){
   admin()
@@ -88,7 +122,7 @@ export async function dispatch(method,path,data={},params={}){
    Object.assign(w,{status:data.status,rejectReason:data.status==='rejected'?data.reason:'',auditRemark:data.reason||'',auditTime:now(),auditorName:user.nickname})
    db.audits.unshift({id:uid(db.audits),wallpaperId:w.id,status:data.status,reason:data.reason||'',adminName:user.nickname,createdAt:now()});return w
   }
-  const match=path.match(/^\/admin\/(wallpapers|categories|tags|users|reports)(?:\/(\d+))?$/)
+  const match=path.match(/^\/admin\/(wallpapers|categories|tags|users|reports|comments)(?:\/(\d+))?$/)
   if(match){
    const [,resource,key]=match,arr=db[resource],item=arr.find(x=>x.id===Number(key))
    if(method==='get')return arr

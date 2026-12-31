@@ -12,14 +12,14 @@ import StatusBadge from '../../components/StatusBadge.vue'
 import EmptyState from '../../components/EmptyState.vue'
 const s=useStudioStore(),route=useRoute(),router=useRouter()
 const taxonomy=ref('categories'),resource=computed(()=>route.meta.resource==='categories'?taxonomy.value:route.meta.resource)
-const title=computed(()=>({categories:'分类',tags:'标签',users:'用户',wallpapers:'壁纸',reports:'举报'}[resource.value]))
+const title=computed(()=>({categories:'分类',tags:'标签',users:'用户',wallpapers:'壁纸',reports:'举报',comments:'评论'}[resource.value]))
 const keyword=ref(''),status=ref(''),category=ref(''),role=ref(''),page=ref(1),dialog=ref(false),mode=ref(''),target=ref(null),busy=ref(false),formRef=ref()
 const form=reactive({name:'',username:'',nickname:'',email:'',password:'',status:'',reason:'',remark:'',offline:false})
 watch([resource,keyword,status,category,role],()=>{page.value=1;dialog.value=false})
 const rows=computed(()=>{
  let list=[...(s.db[resource.value]||[])]
  const q=keyword.value.trim().toLowerCase()
- if(q)list=list.filter(x=>[x.name,x.title,x.username,x.nickname,s.db.wallpapers.find(w=>w.id===x.wallpaperId)?.title].filter(Boolean).join(' ').toLowerCase().includes(q))
+ if(q)list=list.filter(x=>[x.name,x.title,x.username,x.nickname,x.content,x.wallpaperTitle,s.db.wallpapers.find(w=>w.id===x.wallpaperId)?.title].filter(Boolean).join(' ').toLowerCase().includes(q))
  if(status.value)list=list.filter(x=>x.status===status.value)
  if(category.value)list=list.filter(x=>x.categoryId===Number(category.value))
  if(role.value)list=list.filter(x=>x.role===role.value)
@@ -57,12 +57,12 @@ async function save(){
  if(result)dialog.value=false
  busy.value=false
 }
-async function remove(row){await attempt(async()=>{await confirmAction('确定删除「'+(row.name||row.title||row.username)+'」？此操作无法撤销。');return s.perform(api.remove,resource.value,row.id)},'已删除');page.value=1}
+async function remove(row){await attempt(async()=>{await confirmAction('确定删除「'+(row.name||row.title||row.username||row.content?.slice(0,20))+'」？此操作无法撤销。');return s.perform(api.remove,resource.value,row.id)},'已删除');page.value=1}
 async function toggleUser(row){await attempt(async()=>{await confirmAction(row.status==='active'?'确认禁用该用户？':'确认启用该用户？');return s.perform(api.update,'users',row.id,{...row,status:row.status==='active'?'disabled':'active'})},'用户状态已更新')}
 async function restore(row){await attempt(async()=>{await confirmAction('确认重新上架该壁纸？');return s.perform(api.update,'wallpapers',row.id,{status:'approved'})},'已重新上架')}
 </script>
 <template><div>
- <div class="page-intro row-between"><div><div class="section-kicker">GALLERY MANAGEMENT</div><h1>{{route.meta.title}}</h1><p>{{resource==='categories'||resource==='tags'?'维护作品分类与检索标签。':resource==='users'?'管理画廊用户与账号状态。':resource==='reports'?'查看并处理社区举报。':'管理作品展示状态与内容。'}}</p></div>
+ <div class="page-intro row-between"><div><div class="section-kicker">GALLERY MANAGEMENT</div><h1>{{route.meta.title}}</h1><p>{{resource==='categories'||resource==='tags'?'维护作品分类与检索标签。':resource==='users'?'管理画廊用户与账号状态。':resource==='reports'?'查看并处理社区举报。':resource==='comments'?'审查社区评论与违规留言。':'管理作品展示状态与内容。'}}</p></div>
  <el-button v-if="['categories','tags','users'].includes(resource)" type="primary" :icon="Plus" @click="open('create')">新增{{title}}</el-button></div>
  <div v-if="route.meta.resource==='categories'" class="tab-strip"><button v-for="[k,label] in [['categories','分类管理'],['tags','标签管理']]" :key="k" :class="{active:taxonomy===k}" @click="taxonomy=k;reset()">{{label}}</button></div>
  <section class="panel management-panel">
@@ -94,6 +94,14 @@ async function restore(row){await attempt(async()=>{await confirmAction('确认�
     <el-table-column label="加入时间" min-width="150"><template #default="{row}">{{dateTime(row.createdAt)}}</template></el-table-column>
     <el-table-column label="投稿" min-width="65"><template #default="{row}">{{s.db.wallpapers.filter(w=>w.authorId===row.id).length}}</template></el-table-column>
     <el-table-column label="操作" min-width="235"><template #default="{row}"><el-button link type="primary" @click="open('edit',row)">编辑</el-button><el-button link @click="open('reset',row)">重置密码</el-button><el-button v-if="row.role!=='admin'" link type="warning" @click="toggleUser(row)">{{row.status==='active'?'禁用':'启用'}}</el-button><el-button v-if="row.role!=='admin'" link type="danger" @click="remove(row)">删除</el-button></template></el-table-column>
+   </template>
+   <template v-else-if="resource==='comments'">
+    <el-table-column label="所属作品" min-width="180"><template #default="{row}"><div class="table-art"><ArtImage v-if="row.wallpaperCover||wallFor(row.wallpaperId)?.cover" :src="row.wallpaperCover||wallFor(row.wallpaperId)?.cover"/><span>{{row.wallpaperTitle||wallFor(row.wallpaperId)?.title||'已删除'}}</span></div></template></el-table-column>
+    <el-table-column label="评论人" min-width="120"><template #default="{row}">{{row.nickname||row.username||'用户'}}</template></el-table-column>
+    <el-table-column prop="content" label="评论内容" min-width="240"/>
+    <el-table-column label="类型" width="88"><template #default="{row}"><el-tag size="small" :type="row.parentId?'info':'primary'">{{row.parentId?'回复':'主评论'}}</el-tag></template></el-table-column>
+    <el-table-column label="时间" width="155"><template #default="{row}">{{dateTime(row.createdAt)}}</template></el-table-column>
+    <el-table-column label="操作" width="130"><template #default="{row}"><el-button link type="primary" @click="router.push('/wallpapers/'+row.wallpaperId)">查看</el-button><el-button link type="danger" @click="remove(row)">删除</el-button></template></el-table-column>
    </template>
    <template v-else-if="resource==='reports'">
     <el-table-column label="被举报作品" min-width="170"><template #default="{row}"><div v-if="wallFor(row.wallpaperId)" class="table-art"><ArtImage :src="wallFor(row.wallpaperId).cover"/><span>{{wallFor(row.wallpaperId).title}}</span></div><span v-else>已删除</span></template></el-table-column>

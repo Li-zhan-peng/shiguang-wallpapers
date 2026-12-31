@@ -36,7 +36,7 @@ $items = @(
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $jpegCodec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' } | Select-Object -First 1
 $encParams = New-Object System.Drawing.Imaging.EncoderParameters 1
-$encParams.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter -ArgumentList @([System.Drawing.Imaging.Encoder]::Quality, [long]86)
+$encParams.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter -ArgumentList @([System.Drawing.Imaging.Encoder]::Quality, [long]95)
 
 foreach ($it in $items) {
     $src = Join-Path (Join-Path $SourceRoot $it.id) 'preview.jpg'

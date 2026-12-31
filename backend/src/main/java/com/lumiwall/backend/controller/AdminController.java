@@ -10,7 +10,8 @@ import com.lumiwall.backend.entity.AuditLog;
 import com.lumiwall.backend.entity.Report;
 import com.lumiwall.backend.entity.User;
 import com.lumiwall.backend.mapper.UserMapper;
-import com.lumiwall.backend.service.StudioService;
+import com.lumiwall.backend.service.AdminService;
+import com.lumiwall.backend.service.CommentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,72 +25,83 @@ import java.util.Map;
 @AdminRequired
 public class AdminController {
 
-    private final StudioService studioService;
+    private final AdminService adminService;
+    private final CommentService commentService;
     private final UserMapper userMapper;
 
     @GetMapping("/dashboard")
     public Result<Map<String, Object>> dashboard() {
-        return Result.ok(studioService.dashboard());
+        return Result.ok(adminService.dashboard());
     }
 
     @GetMapping("/reviews")
     public Result<List<WallpaperVO>> reviews() {
-        return Result.ok(studioService.adminReviews());
+        return Result.ok(adminService.adminReviews());
     }
 
     @GetMapping("/audits")
     public Result<List<AuditLog>> audits() {
-        return Result.ok(studioService.adminAudits());
+        return Result.ok(adminService.adminAudits());
     }
 
     @PutMapping("/wallpapers/{id}/audit")
     public Result<WallpaperVO> audit(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        return Result.ok("审核完成", studioService.audit(UserContext.userId(), adminName(), id, body));
+        return Result.ok("审核完成", adminService.audit(UserContext.userId(), adminName(), id, body));
     }
 
     @GetMapping("/wallpapers")
     public Result<List<WallpaperVO>> wallpapers() {
-        return Result.ok(studioService.adminWallpapers());
+        return Result.ok(adminService.adminWallpapers());
     }
 
     @PutMapping("/wallpapers/{id}")
     public Result<WallpaperVO> updateWallpaper(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        return Result.ok(studioService.adminSetWallpaperStatus(UserContext.userId(), adminName(), id, body));
+        return Result.ok(adminService.adminSetWallpaperStatus(UserContext.userId(), adminName(), id, body));
     }
 
     @DeleteMapping("/wallpapers/{id}")
     public Result<Boolean> deleteWallpaper(@PathVariable Long id) {
-        return Result.ok(studioService.adminDeleteWallpaper(id));
+        return Result.ok(adminService.adminDeleteWallpaper(id));
     }
 
     @GetMapping("/users")
     public Result<List<UserVO>> users() {
-        return Result.ok(studioService.adminUsers());
+        return Result.ok(adminService.adminUsers());
     }
 
     @PostMapping("/users")
     public Result<UserVO> createUser(@RequestBody Map<String, Object> body) {
-        return Result.ok("用户新增成功", studioService.adminCreateUser(body));
+        return Result.ok("用户新增成功", adminService.adminCreateUser(body));
     }
 
     @PutMapping("/users/{id}")
     public Result<UserVO> updateUser(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        return Result.ok("用户修改成功", studioService.adminUpdateUser(id, body));
+        return Result.ok("用户修改成功", adminService.adminUpdateUser(id, body));
     }
 
     @DeleteMapping("/users/{id}")
     public Result<Boolean> deleteUser(@PathVariable Long id) {
-        return Result.ok(studioService.adminDeleteUser(id));
+        return Result.ok(adminService.adminDeleteUser(id));
     }
 
     @GetMapping("/reports")
     public Result<List<Report>> reports() {
-        return Result.ok(studioService.adminReports());
+        return Result.ok(adminService.adminReports());
     }
 
     @PutMapping("/reports/{id}")
     public Result<Report> handleReport(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        return Result.ok("举报已处理", studioService.adminHandleReport(UserContext.userId(), adminName(), id, body));
+        return Result.ok("举报已处理", adminService.adminHandleReport(UserContext.userId(), adminName(), id, body));
+    }
+
+    @GetMapping("/comments")
+    public Result<List<Map<String, Object>>> comments() {
+        return Result.ok(commentService.adminListComments());
+    }
+
+    @DeleteMapping("/comments/{id}")
+    public Result<Boolean> deleteComment(@PathVariable Long id) {
+        return Result.ok("评论已删除", commentService.adminDeleteComment(id));
     }
 
     private String adminName() {

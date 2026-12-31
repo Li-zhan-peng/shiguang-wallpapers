@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lumiwall.backend.mapper.PlatformMapper">
+
+    <sql id="approvedFilterWhere">
+        where w.status = 'approved'
+        <if test="categoryId != null">
+            and w.category_id = #{categoryId}
+        </if>
+        <if test="resolution != null and resolution > 0">
+            and w.width = #{resolution}
+        </if>
+        <if test="minResolution != null and minResolution > 0">
+            and w.width &gt;= #{minResolution}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            and (
+                lower(w.title) like concat('%', lower(#{keyword}), '%')
+                or lower(w.description) like concat('%', lower(#{keyword}), '%')
+                or lower(c.name) like concat('%', lower(#{keyword}), '%')
+                or lower(u.nickname) like concat('%', lower(#{keyword}), '%')
+                or exists (
+                    select 1 from wallpaper_tag wt2
+                    join tag t2 on t2.id = wt2.tag_id
+                    where wt2.wallpaper_id = w.id
+                      and lower(t2.name) like concat('%', lower(#{keyword}), '%')
+                )
+            )
+        </if>
+        <if test="tags != null and tags.size() > 0">
+            and (
+                select count(distinct t3.name)
+                from wallpaper_tag wt3
+                join tag t3 on t3.id = wt3.tag_id
+                where wt3.wallpaper_id = w.id
+                  and t3.name in
+                  <foreach collection="tags" item="tagName" open="(" separator="," close=")">
+                      #{tagName}
+                  </foreach>
+            ) = #{tagCount}
+        </if>
+    </sql>
+
+    <select id="queryApprovedWallpapers" resultType="com.lumiwall.backend.entity.Wallpaper">
+        select w.*
+        from wallpaper w
+        left join category c on c.id = w.category_id
+        left join app_user u on u.id = w.author_id
+        <include refid="approvedFilterWhere"/>
+        <choose>
+            <when test="sort == 'downloads'">
+                order by w.download_count desc, w.id desc
+            </when>
+            <when test="sort == 'favorites'">
+                order by w.favorite_count desc, w.id desc
+            </when>
+            <otherwise>
+                order by w.created_at desc, w.id desc
+            </otherwise>
+        </choose>
+        <if test="limit != null and limit > 0">
+            limit #{limit}
+            <if test="offset != null and offset >= 0">
+                offset #{offset}
+            </if>
+        </if>
+    </select>
+
+    <select id="countApprovedWallpapers" resultType="long">
+        select count(*)
+        from wallpaper w
+        left join category c on c.id = w.category_id
+        left join app_user u on u.id = w.author_id
+        <include refid="approvedFilterWhere"/>
+    </select>
+
+    <select id="findWallpapersByIds" resultType="com.lumiwall.backend.entity.Wallpaper">
+        select * from wallpaper where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="findTagsByWallpaperIds" resultType="map">
+        select wt.wallpaper_id as wallpaperId, t.name as tagName
+        from wallpaper_tag wt
+        join tag t on t.id = wt.tag_id
+        where wt.wallpaper_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        order by t.id asc
+    </select>
+
+    <select id="listRepliesByParentIds" resultType="map">
+        select c.id as id, c.wallpaper_id as wallpaperId, c.user_id as userId, c.parent_id as parentId,
+               c.reply_to_user_id as replyToUserId, c.content as content, c.created_at as createdAt,
+               u.nickname as nickname, u.username as username, u.color as color, u.avatar as avatar, u.role as role,
+               ru.nickname as replyToNickname
+        from wallpaper_comment c
+        join app_user u on u.id = c.user_id
+        left join app_user ru on ru.id = c.reply_to_user_id
+        where c.parent_id in
+        <foreach collection="parentIds" item="pid" open="(" separator="," close=")">
+            #{pid}
+        </foreach>
+        order by c.created_at asc, c.id asc
+    </select>
+
+</mapper>
