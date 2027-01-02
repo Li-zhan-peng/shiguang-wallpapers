@@ -1,5 +1,7 @@
 package com.lumiwall.backend.service;
 
+import com.github.pagehelper.PageHelper;
+import com.github.pagehelper.PageInfo;
 import com.lumiwall.backend.common.BusinessException;
 import com.lumiwall.backend.common.SensitiveWordFilter;
 import com.lumiwall.backend.entity.Comment;
@@ -35,10 +37,12 @@ public class CommentService {
         assembler.requireWallpaper(wallpaperId);
         int p = page == null || page < 1 ? 1 : page;
         int ps = pageSize == null || pageSize < 1 ? 10 : Math.min(pageSize, 50);
-        int offset = (p - 1) * ps;
 
-        List<Map<String, Object>> topRows = platformMapper.listTopCommentsPaged(wallpaperId, offset, ps);
-        long topTotal = platformMapper.countTopComments(wallpaperId);
+        PageHelper.startPage(p, ps);
+        List<Map<String, Object>> rawTopRows = platformMapper.listTopComments(wallpaperId);
+        PageInfo<Map<String, Object>> pageInfo = new PageInfo<>(rawTopRows);
+        List<Map<String, Object>> topRows = pageInfo.getList();
+        long topTotal = pageInfo.getTotal();
         long allTotal = platformMapper.countAllComments(wallpaperId);
 
         Map<Long, List<Map<String, Object>>> repliesByParent = new LinkedHashMap<>();

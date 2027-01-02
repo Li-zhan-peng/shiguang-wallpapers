@@ -3,6 +3,59 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.lumiwall.backend.mapper.PlatformMapper">
 
+    <!-- 分类关联映射 -->
+    <resultMap id="CategoryAliasRM" type="com.lumiwall.backend.entity.Category">
+        <id column="c_id" property="id"/>
+        <result column="c_name" property="name"/>
+    </resultMap>
+
+    <!-- 作者关联映射 -->
+    <resultMap id="AuthorAliasRM" type="com.lumiwall.backend.entity.User">
+        <id column="u_id" property="id"/>
+        <result column="u_username" property="username"/>
+        <result column="u_nickname" property="nickname"/>
+    </resultMap>
+
+    <!-- 壁纸多表关联 resultMap：通过 association 映射分类与作者信息 -->
+    <resultMap id="WallpaperDetailMap" type="com.lumiwall.backend.entity.Wallpaper">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="description" property="description"/>
+        <result column="cover" property="cover"/>
+        <result column="original" property="original"/>
+        <result column="width" property="width"/>
+        <result column="height" property="height"/>
+        <result column="resolution" property="resolution"/>
+        <result column="colors" property="colors"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="author_id" property="authorId"/>
+        <result column="file_size" property="fileSize"/>
+        <result column="file_format" property="fileFormat"/>
+        <result column="status" property="status"/>
+        <result column="reject_reason" property="rejectReason"/>
+        <result column="offline_reason" property="offlineReason"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="auditor_id" property="auditorId"/>
+        <result column="auditor_name" property="auditorName"/>
+        <result column="ai_suggestion" property="aiSuggestion"/>
+        <result column="download_count" property="downloadCount"/>
+        <result column="favorite_count" property="favoriteCount"/>
+        <result column="share_count" property="shareCount"/>
+        <result column="created_at" property="createdAt"/>
+        <association property="category" resultMap="CategoryAliasRM"/>
+        <association property="author" resultMap="AuthorAliasRM"/>
+    </resultMap>
+
+    <sql id="wallpaperJoinSelect">
+        select w.*,
+               c.id as c_id, c.name as c_name,
+               u.id as u_id, u.username as u_username, u.nickname as u_nickname
+        from wallpaper w
+        left join category c on c.id = w.category_id
+        left join app_user u on u.id = w.author_id
+    </sql>
+
     <sql id="approvedFilterWhere">
         where w.status = 'approved'
         <if test="categoryId != null">
@@ -42,11 +95,8 @@
         </if>
     </sql>
 
-    <select id="queryApprovedWallpapers" resultType="com.lumiwall.backend.entity.Wallpaper">
-        select w.*
-        from wallpaper w
-        left join category c on c.id = w.category_id
-        left join app_user u on u.id = w.author_id
+    <select id="queryApprovedWallpapers" resultMap="WallpaperDetailMap">
+        <include refid="wallpaperJoinSelect"/>
         <include refid="approvedFilterWhere"/>
         <choose>
             <when test="sort == 'downloads'">
@@ -59,24 +109,27 @@
                 order by w.created_at desc, w.id desc
             </otherwise>
         </choose>
-        <if test="limit != null and limit > 0">
-            limit #{limit}
-            <if test="offset != null and offset >= 0">
-                offset #{offset}
-            </if>
-        </if>
     </select>
 
-    <select id="countApprovedWallpapers" resultType="long">
-        select count(*)
-        from wallpaper w
-        left join category c on c.id = w.category_id
-        left join app_user u on u.id = w.author_id
-        <include refid="approvedFilterWhere"/>
+    <select id="listAllWallpapers" resultMap="WallpaperDetailMap">
+        <include refid="wallpaperJoinSelect"/>
+        order by w.created_at desc, w.id desc
     </select>
 
-    <select id="findWallpapersByIds" resultType="com.lumiwall.backend.entity.Wallpaper">
-        select * from wallpaper where id in
+    <select id="findWallpaper" resultMap="WallpaperDetailMap">
+        <include refid="wallpaperJoinSelect"/>
+        where w.id = #{id}
+    </select>
+
+    <select id="listWallpapersByAuthor" resultMap="WallpaperDetailMap">
+        <include refid="wallpaperJoinSelect"/>
+        where w.author_id = #{authorId}
+        order by w.created_at desc, w.id desc
+    </select>
+
+    <select id="findWallpapersByIds" resultMap="WallpaperDetailMap">
+        <include refid="wallpaperJoinSelect"/>
+        where w.id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>

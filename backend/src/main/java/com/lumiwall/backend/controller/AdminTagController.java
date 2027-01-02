@@ -15,13 +15,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.util.List;
 
 /**
  * 标签管理接口（仅 admin）：列表、新增、改名、删除；被壁纸引用的标签不可删除。
  * 基础路径（含 context-path）：/api/admin/tags
  */
+@io.swagger.v3.oas.annotations.tags.Tag(name = "标签管理")
 @RestController
 @RequestMapping("/admin/tags")
 @RequiredArgsConstructor

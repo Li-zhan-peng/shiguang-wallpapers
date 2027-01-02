@@ -1,7 +1,6 @@
 package com.lumiwall.backend.config;
 
 import com.lumiwall.backend.common.AuthInterceptor;
-import com.lumiwall.backend.common.RateLimitInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -18,7 +17,6 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public class WebMvcConfig implements WebMvcConfigurer {
 
-    private final RateLimitInterceptor rateLimitInterceptor;
     private final AuthInterceptor authInterceptor;
 
     @Value("${lumiwall.upload-dir:./uploads}")
@@ -29,7 +27,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(rateLimitInterceptor).addPathPatterns("/**");
         registry.addInterceptor(authInterceptor).addPathPatterns("/**");
     }
 

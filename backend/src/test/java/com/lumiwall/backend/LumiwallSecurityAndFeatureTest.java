@@ -2,7 +2,6 @@ package com.lumiwall.backend;
 
 import com.lumiwall.backend.common.AuthInterceptor;
 import com.lumiwall.backend.common.GlobalExceptionHandler;
-import com.lumiwall.backend.common.RateLimitInterceptor;
 import com.lumiwall.backend.common.SensitiveWordFilter;
 import com.lumiwall.backend.config.WebMvcConfig;
 import com.lumiwall.backend.controller.AdminController;
@@ -57,7 +56,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({
         WebMvcConfig.class,
         AuthInterceptor.class,
-        RateLimitInterceptor.class,
         GlobalExceptionHandler.class,
         JwtUtil.class,
         SensitiveWordFilter.class,
@@ -78,9 +76,6 @@ class LumiwallSecurityAndFeatureTest {
 
     @Autowired
     private JwtUtil jwtUtil;
-
-    @Autowired
-    private RateLimitInterceptor rateLimitInterceptor;
 
     @MockBean
     private UserMapper userMapper;
@@ -115,8 +110,6 @@ class LumiwallSecurityAndFeatureTest {
 
     @BeforeEach
     void setUp() {
-        rateLimitInterceptor.reset();
-
         activeUser = new User();
         activeUser.setId(2L);
         activeUser.setUsername("creator");
@@ -208,28 +201,6 @@ class LumiwallSecurityAndFeatureTest {
                         .content("{\"content\":\"加微信刷单兼职日入过千\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(400));
-    }
-
-    @Test
-    @DisplayName("高频提交举报触发滑动窗口限流返回 code=429")
-    void reportRateLimitReturns429() throws Exception {
-        when(interactionService.report(any(), any(), any())).thenReturn(true);
-        String userToken = jwtUtil.generate(activeUser.getId(), activeUser.getUsername(), activeUser.getRole());
-
-        for (int i = 0; i < 6; i++) {
-            mockMvc.perform(post("/wallpapers/20/report")
-                            .header("Authorization", "Bearer " + userToken)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"reason\":\"画质问题\"}"))
-                    .andExpect(jsonPath("$.code").value(200));
-        }
-
-        mockMvc.perform(post("/wallpapers/20/report")
-                        .header("Authorization", "Bearer " + userToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reason\":\"画质问题\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(429));
     }
 
     @Test

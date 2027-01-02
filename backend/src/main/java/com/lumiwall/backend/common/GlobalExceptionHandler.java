@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
-import javax.validation.ConstraintViolationException;
+import jakarta.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
 
 /**
@@ -39,12 +39,12 @@ public class GlobalExceptionHandler {
                     .map(FieldError::getDefaultMessage)
                     .collect(Collectors.joining("；"));
         }
-        return Result.error(400, message.isBlank() ? "请求参数不合法" : message);
+        return Result.error(ResultCode.BAD_REQUEST, message.isBlank() ? ResultCode.BAD_REQUEST.getMessage() : message);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     public Result<Void> handleConstraint(ConstraintViolationException e) {
-        return Result.error(400, e.getMessage());
+        return Result.error(ResultCode.BAD_REQUEST, e.getMessage());
     }
 
     @ExceptionHandler({
@@ -54,17 +54,17 @@ public class GlobalExceptionHandler {
     })
     public Result<Void> handleBadRequest(Exception e) {
         log.warn("请求参数错误: {}", e.getMessage());
-        return Result.error(400, "请求参数格式不正确");
+        return Result.error(ResultCode.BAD_REQUEST, "请求参数格式不正确");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public Result<Void> handleUploadTooLarge(MaxUploadSizeExceededException e) {
-        return Result.error(400, "上传文件过大");
+        return Result.error(ResultCode.BAD_REQUEST, "上传文件过大");
     }
 
     @ExceptionHandler(Exception.class)
     public Result<Void> handleOther(Exception e) {
         log.error("服务器内部错误", e);
-        return Result.error(500, "服务器内部错误");
+        return Result.error(ResultCode.INTERNAL_ERROR);
     }
 }

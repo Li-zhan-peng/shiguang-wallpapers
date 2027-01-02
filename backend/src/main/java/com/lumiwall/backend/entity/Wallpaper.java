@@ -33,4 +33,9 @@ public class Wallpaper {
     private Integer favoriteCount;
     private Integer shareCount;
     private LocalDateTime createdAt;
+
+    /** MyBatis <association> 多表关联查询映射的分类对象 */
+    private Category category;
+    /** MyBatis <association> 多表关联查询映射的作者对象 */
+    private User author;
 }

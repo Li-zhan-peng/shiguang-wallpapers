@@ -3,7 +3,6 @@ package com.lumiwall.backend.service;
 import com.lumiwall.backend.common.BusinessException;
 import com.lumiwall.backend.entity.Wallpaper;
 import lombok.extern.slf4j.Slf4j;
-import net.coobird.thumbnailator.Thumbnails;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,7 +19,7 @@ import java.nio.file.Paths;
 import java.util.Locale;
 import java.util.UUID;
 
-/** 图片校验、无损原图存储与缩略图生成服务。 */
+/** 图片校验与无损原图存储服务。 */
 @Slf4j
 @Service
 public class FileStorageService {
@@ -29,15 +28,6 @@ public class FileStorageService {
 
     @Value("${lumiwall.upload-dir:./uploads}")
     private String uploadDir;
-
-    @Value("${lumiwall.thumbnail.enabled:true}")
-    private boolean thumbnailEnabled;
-
-    @Value("${lumiwall.thumbnail.width:640}")
-    private int thumbnailWidth;
-
-    @Value("${lumiwall.thumbnail.quality:0.85}")
-    private double thumbnailQuality;
 
     public StoredFile storeFile(MultipartFile file) {
         if (file == null || file.isEmpty()) throw new BusinessException(400, "请选择图片");
@@ -72,26 +62,6 @@ public class FileStorageService {
 
         String originalUrl = "/api/uploads/" + originalFilename;
         String coverUrl = originalUrl;
-
-        // 为列表页额外生成 640px 缩略图，加快首屏加载，不影响原图下载
-        if (thumbnailEnabled && width > thumbnailWidth && !"WEBP".equals(format)) {
-            String thumbFilename = "thumb_" + baseName + ".jpg";
-            Path thumbTarget = dir.resolve(thumbFilename);
-            try {
-                Thumbnails.of(new ByteArrayInputStream(bytes))
-                        .width(thumbnailWidth)
-                        .keepAspectRatio(true)
-                        .outputFormat("jpg")
-                        .outputQuality(thumbnailQuality)
-                        .toFile(thumbTarget.toFile());
-                if (Files.exists(thumbTarget) && Files.size(thumbTarget) > 0) {
-                    coverUrl = "/api/uploads/" + thumbFilename;
-                }
-            } catch (Exception ex) {
-                log.warn("生成缩略图失败，已自动回退使用原图: {}", ex.getMessage());
-                deleteIfExists(thumbTarget);
-            }
-        }
 
         StoredFile sf = new StoredFile();
         sf.coverUrl = coverUrl;

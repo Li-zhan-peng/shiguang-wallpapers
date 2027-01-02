@@ -12,9 +12,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 
 /** 个人资料接口：PUT /api/user/profile（修改昵称、邮箱、简介、头像颜色）。 */
+@Tag(name = "用户资料")
 @RestController
 @RequestMapping("/user")
 @RequiredArgsConstructor

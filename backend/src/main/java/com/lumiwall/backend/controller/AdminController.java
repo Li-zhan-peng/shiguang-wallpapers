@@ -12,6 +12,7 @@ import com.lumiwall.backend.entity.User;
 import com.lumiwall.backend.mapper.UserMapper;
 import com.lumiwall.backend.service.AdminService;
 import com.lumiwall.backend.service.CommentService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /** 后台管理接口（分类、标签在 AdminCategoryController / AdminTagController）。 */
+@Tag(name = "管理后台")
 @RestController
 @RequestMapping("/admin")
 @RequiredArgsConstructor

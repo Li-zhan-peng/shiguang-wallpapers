@@ -189,14 +189,36 @@ CREATE TABLE `wallpaper_comment` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '评论ID',
   `wallpaper_id` bigint NOT NULL COMMENT '壁纸ID',
   `user_id` bigint NOT NULL COMMENT '评论用户ID',
+  `parent_id` bigint DEFAULT NULL COMMENT '父评论ID（顶层评论为空）',
+  `reply_to_user_id` bigint DEFAULT NULL COMMENT '被回复用户ID',
   `content` varchar(500) NOT NULL COMMENT '评论内容',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '评论时间',
   PRIMARY KEY (`id`),
   KEY `idx_comment_wallpaper_time` (`wallpaper_id`,`created_at`),
   KEY `idx_comment_user` (`user_id`),
+  KEY `idx_comment_parent` (`parent_id`),
   CONSTRAINT `fk_comment_user` FOREIGN KEY (`user_id`) REFERENCES `app_user` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_comment_wallpaper` FOREIGN KEY (`wallpaper_id`) REFERENCES `wallpaper` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='壁纸评论';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `notification`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `notification` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '通知ID',
+  `user_id` bigint NOT NULL COMMENT '接收用户ID',
+  `actor_id` bigint DEFAULT NULL COMMENT '触发用户ID',
+  `wallpaper_id` bigint DEFAULT NULL COMMENT '关联壁纸ID',
+  `comment_id` bigint DEFAULT NULL COMMENT '关联评论ID',
+  `type` varchar(32) NOT NULL DEFAULT 'comment' COMMENT 'comment / reply',
+  `message` varchar(500) NOT NULL COMMENT '通知内容',
+  `is_read` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否已读',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_notif_user_read` (`user_id`,`is_read`,`created_at`),
+  CONSTRAINT `fk_notif_user` FOREIGN KEY (`user_id`) REFERENCES `app_user` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_notif_wallpaper` FOREIGN KEY (`wallpaper_id`) REFERENCES `wallpaper` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户站内通知';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `wallpaper_tag`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

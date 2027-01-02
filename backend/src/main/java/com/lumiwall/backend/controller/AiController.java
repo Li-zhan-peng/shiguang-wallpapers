@@ -5,6 +5,7 @@ import com.lumiwall.backend.common.MultipartJson;
 import com.lumiwall.backend.common.Result;
 import com.lumiwall.backend.common.UserContext;
 import com.lumiwall.backend.service.AiService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,6 +14,7 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 import java.util.Map;
 
 /** AI 接口：配置 LUMIWALL_AI_API_KEY 后代理真实 OpenAI 兼容大模型，否则自动降级本地启发式规则。 */
+@Tag(name = "AI 智能检索与识图")
 @RestController
 @RequestMapping("/ai")
 @RequiredArgsConstructor

@@ -15,13 +15,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.List;
 
 /**
  * 分类管理接口（仅 admin）：列表、新增、改名、删除；仍有壁纸的分类不可删除。
  * 基础路径（含 context-path）：/api/admin/categories
  */
+@Tag(name = "分类管理")
 @RestController
 @RequestMapping("/admin/categories")
 @RequiredArgsConstructor

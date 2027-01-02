@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
@@ -42,12 +42,12 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         String authorization = request.getHeader("Authorization");
         if (authorization == null || !authorization.startsWith("Bearer ")) {
-            return writeError(response, 401, "请先登录");
+            return writeError(response, ResultCode.UNAUTHORIZED);
         }
 
         String token = authorization.substring(7).trim();
         if (token.isEmpty()) {
-            return writeError(response, 401, "请先登录");
+            return writeError(response, ResultCode.UNAUTHORIZED);
         }
 
         Long userId;
@@ -55,18 +55,18 @@ public class AuthInterceptor implements HandlerInterceptor {
             Claims claims = jwtUtil.parse(token);
             userId = Long.valueOf(claims.getSubject());
         } catch (JwtException | IllegalArgumentException e) {
-            return writeError(response, 401, "登录已失效，请重新登录");
+            return writeError(response, ResultCode.TOKEN_INVALID);
         }
 
         User user = userMapper.findById(userId);
         if (user == null) {
-            return writeError(response, 401, "用户不存在");
+            return writeError(response, ResultCode.UNAUTHORIZED.getCode(), "用户不存在");
         }
         if (!"active".equals(user.getStatus())) {
-            return writeError(response, 403, "账号已被禁用");
+            return writeError(response, ResultCode.USER_DISABLED);
         }
         if (needAdmin && !"admin".equals(user.getRole())) {
-            return writeError(response, 403, "无管理员权限");
+            return writeError(response, ResultCode.FORBIDDEN.getCode(), "无管理员权限");
         }
 
         UserContext.set(new UserContext.CurrentUser(user.getId(), user.getUsername(), user.getRole()));
@@ -83,6 +83,10 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
         return AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getBeanType(), type) != null;
+    }
+
+    private boolean writeError(HttpServletResponse response, ResultCode resultCode) throws IOException {
+        return writeError(response, resultCode.getCode(), resultCode.getMessage());
     }
 
     private boolean writeError(HttpServletResponse response, int code, String message) throws IOException {

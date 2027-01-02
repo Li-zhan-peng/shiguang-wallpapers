@@ -1,5 +1,7 @@
 package com.lumiwall.backend;
 
+import com.lumiwall.backend.common.Result;
+import com.lumiwall.backend.common.ResultCode;
 import com.lumiwall.backend.common.SensitiveWordFilter;
 import com.lumiwall.backend.service.FileStorageService;
 import org.junit.jupiter.api.DisplayName;
@@ -28,13 +30,23 @@ class LumiwallBackendApplicationTests {
     }
 
     @Test
-    @DisplayName("图片存储保留原始字节无损落盘并额外生成 640px 缩略图")
-    void storeFilePreservesOriginalBytesAndGeneratesThumbnail(@TempDir Path tempDir) throws Exception {
+    @DisplayName("ResultCode 状态码枚举与统一 Result 响应封装一致")
+    void resultCodeWorksWithResult() {
+        Result<String> ok = Result.ok("hello");
+        assertEquals(200, ok.getCode());
+        assertEquals("成功", ok.getMessage());
+        assertEquals("hello", ok.getData());
+
+        Result<Void> err = Result.error(ResultCode.UNAUTHORIZED);
+        assertEquals(401, err.getCode());
+        assertEquals("请先登录", err.getMessage());
+    }
+
+    @Test
+    @DisplayName("图片存储保留原始字节无损落盘并直接返回原图 URL")
+    void storeFilePreservesOriginalBytes(@TempDir Path tempDir) throws Exception {
         FileStorageService storage = new FileStorageService();
         ReflectionTestUtils.setField(storage, "uploadDir", tempDir.toString());
-        ReflectionTestUtils.setField(storage, "thumbnailEnabled", true);
-        ReflectionTestUtils.setField(storage, "thumbnailWidth", 640);
-        ReflectionTestUtils.setField(storage, "thumbnailQuality", 0.85);
 
         BufferedImage img = new BufferedImage(1280, 720, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
@@ -52,15 +64,10 @@ class LumiwallBackendApplicationTests {
         assertEquals(1280, stored.width);
         assertEquals(720, stored.height);
         assertEquals("JPEG", stored.format);
-        assertNotEquals(stored.coverUrl, stored.originalUrl, "大图应生成独立的缩略图 coverUrl");
+        assertEquals(stored.originalUrl, stored.coverUrl, "精简缩略图后 coverUrl 直接复用原图 URL");
 
         String origName = stored.originalUrl.substring("/api/uploads/".length());
-        String thumbName = stored.coverUrl.substring("/api/uploads/".length());
         byte[] savedOrig = Files.readAllBytes(tempDir.resolve(origName));
         assertArrayEquals(originalBytes, savedOrig, "原图必须逐字节无损保存");
-
-        BufferedImage thumbImg = ImageIO.read(tempDir.resolve(thumbName).toFile());
-        assertEquals(640, thumbImg.getWidth(), "缩略图宽度应为 640px");
-        assertEquals(360, thumbImg.getHeight(), "缩略图应保持 16:9 比例");
     }
 }

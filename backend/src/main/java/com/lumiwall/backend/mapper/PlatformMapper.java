@@ -17,39 +17,27 @@ import org.apache.ibatis.annotations.Update;
 import java.util.List;
 import java.util.Map;
 
-/** 壁纸、收藏、下载、举报、审核、评论、通知业务 SQL（含 XML 批量查询与服务端分页）。 */
+/** 壁纸、收藏、下载、举报、审核、评论、通知业务 SQL（含 XML 动态 SQL、PageHelper 分页与 <resultMap>/<association> 关联查询）。 */
 @Mapper
 public interface PlatformMapper {
 
-    // ---------- 壁纸（动态 SQL 分页与批量加载在 PlatformMapper.xml） ----------
+    // ---------- 壁纸（动态 SQL、PageHelper 分页与 <association> 多表关联在 PlatformMapper.xml） ----------
     List<Wallpaper> queryApprovedWallpapers(@Param("categoryId") Long categoryId,
                                             @Param("resolution") Integer resolution,
                                             @Param("minResolution") Integer minResolution,
                                             @Param("keyword") String keyword,
                                             @Param("tags") List<String> tags,
                                             @Param("tagCount") int tagCount,
-                                            @Param("sort") String sort,
-                                            @Param("offset") Integer offset,
-                                            @Param("limit") Integer limit);
-
-    long countApprovedWallpapers(@Param("categoryId") Long categoryId,
-                                 @Param("resolution") Integer resolution,
-                                 @Param("minResolution") Integer minResolution,
-                                 @Param("keyword") String keyword,
-                                 @Param("tags") List<String> tags,
-                                 @Param("tagCount") int tagCount);
+                                            @Param("sort") String sort);
 
     List<Wallpaper> findWallpapersByIds(@Param("ids") List<Long> ids);
 
     List<Map<String, Object>> findTagsByWallpaperIds(@Param("ids") List<Long> ids);
 
-    @Select("select * from wallpaper order by created_at desc, id desc")
     List<Wallpaper> listAllWallpapers();
 
-    @Select("select * from wallpaper where id = #{id}")
     Wallpaper findWallpaper(@Param("id") Long id);
 
-    @Select("select * from wallpaper where author_id = #{authorId} order by created_at desc, id desc")
     List<Wallpaper> listWallpapersByAuthor(@Param("authorId") Long authorId);
 
     @Insert("insert into wallpaper (title, description, cover, original, width, height, resolution, colors, category_id, author_id, file_size, file_format, status, reject_reason, offline_reason, audit_remark, ai_suggestion, download_count, favorite_count, share_count) " +
@@ -148,7 +136,7 @@ public interface PlatformMapper {
     @Delete("delete from audit_log where wallpaper_id = #{wallpaperId}")
     int deleteAuditsByWallpaper(@Param("wallpaperId") Long wallpaperId);
 
-    // ---------- 评论（支持分页、楼中楼、后台管理） ----------
+    // ---------- 评论（支持 PageHelper 分页、楼中楼、后台管理） ----------
     @Select("select c.id as id, c.wallpaper_id as wallpaperId, c.user_id as userId, c.parent_id as parentId, " +
             "c.reply_to_user_id as replyToUserId, c.content as content, c.created_at as createdAt, " +
             "u.nickname as nickname, u.username as username, u.color as color, u.avatar as avatar, u.role as role, " +
@@ -157,13 +145,8 @@ public interface PlatformMapper {
             "join app_user u on u.id = c.user_id " +
             "left join app_user ru on ru.id = c.reply_to_user_id " +
             "where c.wallpaper_id = #{wallpaperId} and c.parent_id is null " +
-            "order by c.created_at desc, c.id desc limit #{limit} offset #{offset}")
-    List<Map<String, Object>> listTopCommentsPaged(@Param("wallpaperId") Long wallpaperId,
-                                                   @Param("offset") int offset,
-                                                   @Param("limit") int limit);
-
-    @Select("select count(*) from wallpaper_comment where wallpaper_id = #{wallpaperId} and parent_id is null")
-    long countTopComments(@Param("wallpaperId") Long wallpaperId);
+            "order by c.created_at desc, c.id desc")
+    List<Map<String, Object>> listTopComments(@Param("wallpaperId") Long wallpaperId);
 
     @Select("select count(*) from wallpaper_comment where wallpaper_id = #{wallpaperId}")
     long countAllComments(@Param("wallpaperId") Long wallpaperId);

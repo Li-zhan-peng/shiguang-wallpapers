@@ -6,6 +6,7 @@ import com.lumiwall.backend.common.UserContext;
 import com.lumiwall.backend.dto.WallpaperVO;
 import com.lumiwall.backend.service.InteractionService;
 import com.lumiwall.backend.service.WallpaperService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /** 个人中心接口：改密、我的作品、我的收藏、我的下载、站内提醒。 */
+@Tag(name = "个人中心")
 @RestController
 @RequestMapping("/user")
 @RequiredArgsConstructor

@@ -1,5 +1,7 @@
 package com.lumiwall.backend.service;
 
+import com.github.pagehelper.PageHelper;
+import com.github.pagehelper.PageInfo;
 import com.lumiwall.backend.common.BusinessException;
 import com.lumiwall.backend.dto.WallpaperVO;
 import com.lumiwall.backend.entity.Category;
@@ -84,19 +86,23 @@ public class WallpaperService {
         List<WallpaperVO> items;
         long total;
         if (!needsPostFilter) {
-            total = platformMapper.countApprovedWallpapers(
-                    categoryId, exactRes, minRes, sqlKeyword, wantedTags, wantedTags.size());
-            Integer offset = hasPaging ? (p - 1) * ps : null;
-            Integer limit = hasPaging ? ps : null;
+            if (hasPaging) {
+                PageHelper.startPage(p, ps);
+            }
             List<Wallpaper> rows = platformMapper.queryApprovedWallpapers(
-                    categoryId, exactRes, minRes, sqlKeyword, wantedTags, wantedTags.size(),
-                    normalizedSort, offset, limit);
-            items = assembler.toVOs(rows);
+                    categoryId, exactRes, minRes, sqlKeyword, wantedTags, wantedTags.size(), normalizedSort);
+            if (hasPaging) {
+                PageInfo<Wallpaper> pageInfo = new PageInfo<>(rows);
+                total = pageInfo.getTotal();
+                items = assembler.toVOs(pageInfo.getList());
+            } else {
+                total = rows.size();
+                items = assembler.toVOs(rows);
+            }
         } else {
             // SQL 先做分类/标签/分辨率/排序预筛，再对 JSON 主色与 AI 多关键词做精确过滤与分页
             List<Wallpaper> candidates = platformMapper.queryApprovedWallpapers(
-                    categoryId, exactRes, minRes, sqlKeyword, wantedTags, wantedTags.size(),
-                    normalizedSort, null, null);
+                    categoryId, exactRes, minRes, sqlKeyword, wantedTags, wantedTags.size(), normalizedSort);
             List<WallpaperVO> allVOs = assembler.toVOs(candidates);
             List<WallpaperVO> filtered = new ArrayList<>();
             for (WallpaperVO w : allVOs) {

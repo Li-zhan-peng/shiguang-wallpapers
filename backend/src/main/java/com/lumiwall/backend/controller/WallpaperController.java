@@ -2,7 +2,6 @@ package com.lumiwall.backend.controller;
 
 import com.lumiwall.backend.common.LoginRequired;
 import com.lumiwall.backend.common.MultipartJson;
-import com.lumiwall.backend.common.RateLimit;
 import com.lumiwall.backend.common.Result;
 import com.lumiwall.backend.common.UserContext;
 import com.lumiwall.backend.dto.WallpaperVO;
@@ -12,6 +11,7 @@ import com.lumiwall.backend.service.InteractionService;
 import com.lumiwall.backend.service.WallpaperService;
 import com.lumiwall.backend.util.JwtUtil;
 import io.jsonwebtoken.Claims;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -29,6 +29,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "壁纸画廊与互动")
 @RestController
 @RequestMapping("/wallpapers")
 @RequiredArgsConstructor
@@ -122,12 +123,11 @@ public class WallpaperController {
 
     @PostMapping("/{id}/report")
     @LoginRequired
-    @RateLimit(key = "wallpaper_report", limit = 6, windowSeconds = 60)
     public Result<Boolean> report(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
         return Result.ok(interactionService.report(UserContext.userId(), id, body == null ? Collections.emptyMap() : body));
     }
 
-    // ---------- 评论（分页 + 楼中楼 + 敏感词过滤 + 举报） ----------
+    // ---------- 评论（PageHelper 分页 + 楼中楼 + 敏感词过滤 + 举报） ----------
     @GetMapping("/{id}/comments")
     public Result<Map<String, Object>> comments(@PathVariable Long id,
                                                 @RequestParam(required = false, defaultValue = "1") Integer page,
@@ -137,7 +137,6 @@ public class WallpaperController {
 
     @PostMapping("/{id}/comments")
     @LoginRequired
-    @RateLimit(key = "wallpaper_comment", limit = 15, windowSeconds = 60)
     public Result<Map<String, Object>> addComment(@PathVariable Long id,
                                                   @RequestBody(required = false) Map<String, Object> body) {
         return Result.ok("评论已发布", commentService.addComment(UserContext.userId(), id, body == null ? Collections.emptyMap() : body));
@@ -151,7 +150,6 @@ public class WallpaperController {
 
     @PostMapping("/{id}/comments/{commentId}/report")
     @LoginRequired
-    @RateLimit(key = "comment_report", limit = 6, windowSeconds = 60)
     public Result<Boolean> reportComment(@PathVariable Long id,
                                          @PathVariable Long commentId,
                                          @RequestBody(required = false) Map<String, Object> body) {

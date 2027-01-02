@@ -66,13 +66,17 @@ public class WallpaperAssembler {
         }
     }
 
-    /** 批量转换：固定 3 次查询（分类 + 用户 + 批量 IN 标签），彻底杜绝 N+1。 */
+    /** 批量转换：优先读取 MyBatis <association> 关联映射的分类与作者对象，并批量加载标签。 */
     public List<WallpaperVO> toVOs(List<Wallpaper> list) {
         if (list == null || list.isEmpty()) return Collections.emptyList();
-        Map<Long, String> categories = categoryMapper.findAll().stream()
-                .collect(Collectors.toMap(Category::getId, Category::getName, (a, b) -> a));
-        Map<Long, String> users = platformMapper.listUsers().stream()
-                .collect(Collectors.toMap(User::getId, User::getNickname, (a, b) -> a));
+        boolean needCatLookup = list.stream().anyMatch(w -> w.getCategory() == null || w.getCategory().getName() == null);
+        boolean needUserLookup = list.stream().anyMatch(w -> w.getAuthor() == null || w.getAuthor().getNickname() == null);
+        Map<Long, String> categories = needCatLookup
+                ? categoryMapper.findAll().stream().collect(Collectors.toMap(Category::getId, Category::getName, (a, b) -> a))
+                : Collections.emptyMap();
+        Map<Long, String> users = needUserLookup
+                ? platformMapper.listUsers().stream().collect(Collectors.toMap(User::getId, User::getNickname, (a, b) -> a))
+                : Collections.emptyMap();
 
         List<Long> ids = list.stream().map(Wallpaper::getId).collect(Collectors.toList());
         Map<Long, List<String>> tagsByWallpaper = new LinkedHashMap<>();
@@ -111,10 +115,16 @@ public class WallpaperAssembler {
         vo.setResolution(w.getResolution());
         vo.setColors(parseColors(w.getColors()));
         vo.setCategoryId(w.getCategoryId());
-        vo.setCategoryName(categories.getOrDefault(w.getCategoryId(), ""));
+        String catName = (w.getCategory() != null && w.getCategory().getName() != null)
+                ? w.getCategory().getName()
+                : categories.getOrDefault(w.getCategoryId(), "");
+        vo.setCategoryName(catName);
         vo.setTags(new ArrayList<>(tags));
         vo.setAuthorId(w.getAuthorId());
-        vo.setAuthorName(users.getOrDefault(w.getAuthorId(), ""));
+        String authorName = (w.getAuthor() != null && w.getAuthor().getNickname() != null)
+                ? w.getAuthor().getNickname()
+                : users.getOrDefault(w.getAuthorId(), "");
+        vo.setAuthorName(authorName);
         vo.setFileSize(w.getFileSize());
         vo.setFileFormat(w.getFileFormat());
         vo.setStatus(w.getStatus());

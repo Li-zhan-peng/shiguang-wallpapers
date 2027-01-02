@@ -1,7 +1,7 @@
 # lumiwall · 桌面艺术画廊
 
-全栈壁纸分享与投稿审核平台：**Vue 3 前端 + Spring Boot 2.7.14 后端 + MySQL 8**。  
-仓库名沿用 `shiguang-wallpapers`，界面与项目品牌已统一为 **lumiwall**。
+全栈壁纸分享与投稿审核平台：**Vue 3 前端 + Spring Boot 3.2.5 后端（MyBatis + PageHelper 4.1.1 + Knife4j 4.4.0） + MySQL 8**。  
+仓库名沿用 `shiguang-wallpapers`，界面与项目品牌已统一为 **lumiwall**。接口文档地址：`http://127.0.0.1:8080/api/doc.html`。
 
 ![lumiwall 首页](screenshots/brand_home.png)
 
